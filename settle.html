@@ -35,7 +35,8 @@
 
       /* 이 페이지의 낯색 — 청자 */
       --celadon:    #8fc0a0;
-      --market:     #d1a06a;
+      --market:     #d1a06a;   /* 직거래 묶음 — 계산기와 같은 색 */
+      --parcel:     #85b6d4;   /* 택배 묶음 */
 
       --font-ui:    'Gulim', '굴림', 'Malgun Gothic', sans-serif;
       --font-num:   'Gulim', '굴림', 'Malgun Gothic', sans-serif;
@@ -352,10 +353,10 @@
     /* ============================================================
        결과
        ============================================================ */
-    #out .section { margin-top: 8px; }
+    .res .section { margin-top: 8px; }
 
-    /* 결과 머리줄 오른쪽의 작은 버튼 (결과 복사 · 입력 지우기) */
-    .h2-tools { margin-left: auto; display: flex; gap: 7px; }
+    /* 결과 머리줄 오른쪽의 작은 버튼 (결과 캡쳐 · 복사 · 입력 지우기) */
+    .h2-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 7px; }
     .h2-tools .btn {
       min-height: 44px; /* 손가락 터치 최소 크기 — 마우스 환경은 아래 920px 블록에서 낮춘다 */
       padding: 3px 12px;
@@ -363,18 +364,22 @@
       letter-spacing: 0;
     }
 
-    /* 넓은 화면에서는 결과 네 절을 2단으로 — 한 화면에 다 들어오게 */
-    @media (min-width: 920px) {
-      #out {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0 30px;
-        align-items: start;
-      }
-      #out > .notice, #out > .error { grid-column: 1 / -1; }
+    /* 캡쳐한 그림에만 얹는 머리줄 — 화면에는 나오지 않습니다. */
+    .shot-head {
+      margin: 0 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--gold);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      color: var(--gold);
     }
 
-    #out h3 {
+    /* 결과는 두 절 — 분배 비교표가 위, 판매 정산이 아래. 넓은 화면에서도 한 단입니다. */
+    .res .section + .section { margin-top: 16px; }
+
+    .res h3 {
       display: flex;
       align-items: baseline;
       gap: 10px;
@@ -386,8 +391,8 @@
       font-weight: 800;
       letter-spacing: .06em;
     }
-    #out h3 .no { color: var(--seal); letter-spacing: .1em; }
-    #out h3 .sub {
+    .res h3 .no { color: var(--seal); letter-spacing: .1em; }
+    .res h3 .sub {
       font-weight: 400;
       font-size: 12px;
       color: var(--ink-soft);
@@ -413,6 +418,18 @@
     .r.best { background: var(--paper-band); font-size: 17px; font-weight: 700; }
     .r.best .lbl { font-size: 15px; font-weight: 800; }
 
+    /* 크게 — 택배로 보낼 금액 · 직거래로 줄 금액 · 실수령 합계.
+       셋만 두 배 가까이 키워, 눈이 먼저 여기에 떨어지게 합니다. */
+    .r.hero { background: var(--paper-band); padding: 9px 8px; }
+    .r.hero .lbl { font-size: 15px; font-weight: 800; }
+    .r.hero .num {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -.01em;
+    }
+    .r.hero .sub { font-size: 12px; font-weight: 400; letter-spacing: 0; }
+
     .r.bad { background: var(--seal-bg); font-weight: 700; }
     .r.bad .lbl { font-weight: 800; }
 
@@ -421,6 +438,20 @@
 
     /* 라벨은 줄바꿈 없이 내용만큼 차지하고, 숫자가 나머지를 씁니다 */
     .r.kv { grid-template-columns: auto 1fr; }
+
+    /* 분배 비교표 — 라벨 | 택배 | 직거래. 줄 돈·받는 돈·내 몫을 나란히 놓습니다. */
+    .r.cmp { grid-template-columns: minmax(150px, auto) 1fr 1fr; gap: 3px 16px; }
+    .r.cmp .lbl { white-space: normal; }
+    .r.cmp .num { text-align: left; }
+    .r.cmp .sub { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+    .r.cmp > :nth-child(3) { border-left: 2px solid var(--rule); padding-left: 16px; }
+
+    /* 머리줄 — 방법 이름을 묶음 색으로 */
+    .r.cmp.hdr { padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+    .r.cmp .grp { font-family: var(--font-ui); font-size: 14px; font-weight: 800; letter-spacing: .04em; }
+    .r.cmp .grp.parcelc { color: var(--parcel); }
+    .r.cmp .grp.marketc { color: var(--market); }
+    .r.cmp .grp .seal { margin-right: 6px; }
 
     /* 인장 — 색을 못 보더라도 구분되도록 글자를 함께 찍습니다. */
     .seal {
@@ -496,6 +527,11 @@
     @media (max-width: 640px) {
       .r.kv { grid-template-columns: 1fr; }
       .r.kv .num { text-align: left; }
+      /* 비교표는 라벨을 윗줄에, 택배·직거래 두 칸을 아랫줄에 */
+      .r.cmp { grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+      .r.cmp .lbl { grid-column: 1 / -1; }
+      .r.cmp > :nth-child(3) { padding-left: 10px; }
+      .r.hero .num { font-size: 21px; }
       .field { grid-template-columns: 1fr 130px 44px; }
       body { padding: 18px 10px 48px; }
       .cards { gap: 12px; }
@@ -536,7 +572,6 @@
           <input type="text" id="unit" inputmode="numeric">
           <span class="unit">만메소</span>
         </div>
-        <p class="note" id="perNote"></p>
       </div>
 
       <div class="card" style="--accent: var(--market);">
@@ -588,11 +623,12 @@
     <div class="panel">
       <h2>결과
         <span class="h2-tools">
+          <button class="btn" id="shot">결과 캡쳐</button>
           <button class="btn" id="copy">결과 복사</button>
           <button class="btn" id="reset">입력 지우기</button>
         </span>
       </h2>
-      <div id="out"></div>
+      <div id="out" class="res"></div>
     </div>
 
     <footer>
@@ -640,12 +676,20 @@
       return v.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
     }
 
-    // 짧게 — 억/만 단위로만 (분배 카드 요약 상자용)
+    // 짧게 — 억/만 단위로만, 소수 한 자리까지 (85.5만). 내림으로 뭉개면 84만·85만이
+    // 실제 15,400 차이를 못 보여주므로 한 자리는 남깁니다.
     function mesoShort(v) {
       const a = Math.abs(v);
+      const one = function (x) { return x.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); };
       if (a >= 1e8) return loose(v / 1e8) + '억';
-      if (a >= 1e4) return fmt(Math.floor(v / 1e4)) + '만';
+      if (a >= 1e4) return one(v / 1e4) + '만';
       return fmt(Math.round(v));
+    }
+
+    // 큰 숫자 한 줄 + 만 단위(와 덧말)를 작은 글씨로 붙입니다.
+    function bigNum(v, extra) {
+      return fmt(v) + '<span class="sub"> 메소 · ' + mesoShort(v) +
+             (extra ? ' · ' + extra : '') + '</span>';
     }
 
     // 큰 메소는 억/만 단위를 괄호로 덧붙입니다.
@@ -930,7 +974,6 @@
 
       const r = compute();
 
-      $('perNote').textContent = '';
       $('netNote').textContent = (!r.error && lastNetSum > 0)
         ? '실수령 합계 ' + fmt(lastNetSum) + '메소'
         : '';
@@ -970,8 +1013,95 @@
 
       const potLbl = r.scissors > 0 ? '나눌 금액' : '실수령 합계';
 
+      /* ---- 분배 — 택배·직거래를 나란히: 줄 돈 · 상대가 받는 돈 · 내 몫 ----
+         가장 먼저 봐야 하는 숫자라 판매 정산보다 위에 둡니다. */
+      let s;
+      if (r.R === 0) {
+        s = section('분배', '혼자 사냥 · 전액 본인 몫');
+        s.appendChild(row('kv hero', [
+          { cls: 'lbl', html: '<span class="seal">전원 동일</span>내 몫' },
+          { html: bigNum(r.pot) }
+        ]));
+        out.appendChild(s);
+      } else {
+        const p = r.parcel, t = r.trade;
+        const tradeWins  = !!t && (!p || t.net > p.x);
+        const parcelWins = !!p && !tradeWins;
+
+        const big = bigNum;
+        const NA = '<span class="sub">—</span>';
+
+        s = section('분배', r.N + '명 전원이 똑같이 받게 · 상대 ' + r.R + '명에게 줍니다');
+
+        s.appendChild(row('cmp hdr', [
+          { cls: 'lbl', text: '' },
+          { cls: 'grp parcelc', html: (parcelWins ? '<span class="seal">유리</span>' : '') + '택배' },
+          { cls: 'grp marketc', html: (tradeWins  ? '<span class="seal">유리</span>' : '') + '직거래' }
+        ]));
+
+        // ① 내가 실제로 넣는 금액 — 택배창·교환창에 그대로 입력하는 숫자
+        s.appendChild(row('cmp hero', [
+          { cls: 'lbl', html: '1명에게 줄 금액<span class="sub">택배창 · 교환창에 넣는 숫자</span>' },
+          { html: p ? big(p.x) : NA },
+          { html: t ? big(t.y) : NA }
+        ]));
+
+        // ② 상대 손에 들어오는 금액 — 택배는 그대로, 직거래는 6% 떼인 뒤
+        s.appendChild(row('cmp best', [
+          { cls: 'lbl', html: '상대가 실제 받는 금액' },
+          { html: p ? big(p.x) : NA },
+          { html: t ? big(t.net) : NA }
+        ]));
+
+        // ③ 수수료 — 누가, 얼마
+        s.appendChild(row('cmp', [
+          { cls: 'lbl', text: '수수료' },
+          { html: p ? '내가 냄 · 1건 ' + fmt(p.fee + r.base) +
+                      '<span class="sub">' + r.courPct + '% ' + fmt(p.fee) + ' + 택배비 ' + fmt(r.base) + '</span>' : NA },
+          { html: t ? '상대가 떼임 · 1명 ' + fmt(t.tfee) +
+                      '<span class="sub">' + r.tradePct + '% · 나는 안 냄</span>' : NA }
+        ]));
+
+        // ④ 내 몫 — 주고 남는 돈 전부 (절사 끝수 포함)
+        s.appendChild(row('cmp', [
+          { cls: 'lbl', html: '내 몫<span class="sub">주고 남는 돈 전부</span>' },
+          { html: p ? big(p.x + p.leftover, p.leftover > 0 ? '몫 ' + fmt(p.x) + ' + 끝수 ' + fmt(p.leftover) : '') : NA },
+          { html: t ? big(t.net + t.leftover, t.leftover > 0 ? '몫 ' + fmt(t.net) + ' + 끝수 ' + fmt(t.leftover) : '') : NA }
+        ]));
+
+        // ⑤ 내 지갑에서 나가는 돈 합계
+        s.appendChild(row('cmp dim', [
+          { cls: 'lbl', text: '나가는 돈 합계' },
+          { html: p ? r.R + '건 × ' + fmt(p.perCost) + ' = ' + fmt(p.perCost * r.R) +
+                      '<span class="sub">보낼 금액 + 수수료 + 택배비</span>' : NA },
+          { html: t ? r.R + '명 × ' + fmt(t.y) + ' = ' + fmt(t.y * r.R) +
+                      '<span class="sub">건넨 금액만</span>' : NA }
+        ]));
+
+        // ⑥ 검산 — 내 몫 + 나가는 돈 = 나눌 금액
+        s.appendChild(row('cmp dim', [
+          { cls: 'lbl', text: '검산 (내 몫 + 나가는 돈)' },
+          { html: p ? fmt(p.x + p.leftover + p.perCost * r.R) + ' = ' + potLbl + ' ✓' : NA },
+          { html: t ? fmt(t.net + t.leftover + t.y * r.R) + ' = ' + potLbl + ' ✓' : NA }
+        ]));
+
+        if (p && t) {
+          s.appendChild(row('dim kv', [
+            { cls: 'lbl', text: '차이' },
+            { text: (tradeWins ? '직거래' : '택배') + '가 1인당 ' + fmt(Math.abs(t.net - p.x)) + '메소 더 받습니다' }
+          ]));
+        }
+        if (!p) {
+          s.appendChild(row('dim kv', [
+            { cls: 'lbl', text: '택배' },
+            { text: '나눌 금액이 택배비를 감당하지 못해 뺐습니다' }
+          ]));
+        }
+        out.appendChild(s);
+      }
+
       /* ---- 판매 정산 ---- */
-      let s = section('판매 정산', r.items.length + '종 · 경매장 수수료를 뺀 실수령');
+      s = section('판매 정산', r.items.length + '종 · 경매장 수수료를 뺀 실수령');
       s.appendChild(row('kv', [
         { cls: 'lbl', text: '총 판매금' },
         { text: meso(r.gross) }
@@ -980,9 +1110,9 @@
         { cls: 'lbl', text: '경매장 수수료' },
         { text: '− ' + meso(r.aucCut) }
       ]));
-      s.appendChild(row('kv' + (r.scissors > 0 ? '' : ' best'), [
+      s.appendChild(row('kv hero', [
         { cls: 'lbl', text: '실수령 합계' },
-        { text: meso(r.netSum) }
+        { html: bigNum(r.netSum) }
       ]));
       if (r.scissors > 0) {
         s.appendChild(row('kv', [
@@ -1002,112 +1132,6 @@
       });
       out.appendChild(s);
 
-      /* ---- 분배 — 방법별 1인당 ---- */
-      s = section('분배', r.N + '명 전원이 똑같이 받습니다');
-
-      if (r.R === 0) {
-        $('perNote').textContent = '1인당 ' + mesoShort(r.pot);
-        s.appendChild(row('kv best', [
-          { cls: 'lbl', html: '<span class="seal">전원 동일</span>1인당' },
-          { text: meso(r.pot) }
-        ]));
-        s.appendChild(row('dim kv', [
-          { cls: 'lbl', text: '혼자 사냥' },
-          { text: '전액 본인 몫입니다' }
-        ]));
-        out.appendChild(s);
-        return;
-      }
-
-      const p = r.parcel, t = r.trade;
-      const tradeWins = !!t && (!p || t.net > p.x);
-
-      const noteParts = [];
-      if (p) noteParts.push('택배 ' + mesoShort(p.x));
-      if (t) noteParts.push('직거래 ' + mesoShort(t.net));
-      $('perNote').textContent = '1인당 ' + noteParts.join(' · ');
-
-      if (p) {
-        s.appendChild(row('kv' + (!tradeWins ? ' best' : ''), [
-          { cls: 'lbl', html: (!tradeWins ? '<span class="seal">유리</span>' : '') + '택배로 나누면' },
-          { text: '1인당 ' + meso(p.x) }
-        ]));
-      }
-      if (t) {
-        s.appendChild(row('kv' + (tradeWins ? ' best' : ''), [
-          { cls: 'lbl', html: (tradeWins ? '<span class="seal">유리</span>' : '') + '직거래로 나누면' },
-          { text: '1인당 ' + meso(t.net) }
-        ]));
-      }
-      if (p && t) {
-        s.appendChild(row('dim kv', [
-          { cls: 'lbl', text: '차이' },
-          { text: '1인당 ' + fmt(Math.abs(t.net - p.x)) + '메소' }
-        ]));
-      }
-      if (!p) {
-        s.appendChild(row('dim kv', [
-          { cls: 'lbl', text: '택배' },
-          { text: '나눌 금액이 택배비를 감당하지 못해 뺐습니다' }
-        ]));
-      }
-      out.appendChild(s);
-
-      /* ---- 택배로 나눌 때 ---- */
-      if (p) {
-        s = section('택배로 나눌 때', '택배 ' + r.R + '건 · 수수료 ' + r.courPct + '%+택배비는 분배자 부담');
-        s.appendChild(row('kv best', [
-          { cls: 'lbl', text: '1건당 보낼 금액' },
-          { text: meso(p.x) }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '1건당 택배 수수료' },
-          { text: '+ ' + fmt(p.fee) + '메소' }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '1건당 택배비' },
-          { text: '+ ' + fmt(r.base) + '메소' }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '1건당 지출 · ' + r.R + '건 총 지출' },
-          { text: fmt(p.perCost) + '메소 · ' + meso(p.perCost * r.R) }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '분배자' },
-          { text: fmt(p.x) + '메소' + (p.leftover > 0 ? ' + 끝수 ' + fmt(p.leftover) + '메소' : '') + ' 보관' }
-        ]));
-        s.appendChild(row('dim kv', [
-          { cls: 'lbl', text: '검산 (몫+지출+끝수)' },
-          { text: fmt(p.x + p.perCost * r.R + p.leftover) + ' = ' + potLbl + ' ✓' }
-        ]));
-        out.appendChild(s);
-      }
-
-      /* ---- 직거래로 나눌 때 ---- */
-      if (t) {
-        s = section('직거래로 나눌 때', '교환창 수수료 ' + r.tradePct + '%는 받는 사람 부담');
-        s.appendChild(row('kv best', [
-          { cls: 'lbl', text: '1인당 건넬 금액' },
-          { text: meso(t.y) }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '받는 사람 수수료' },
-          { text: '− ' + fmt(t.tfee) + '메소' }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '받는 사람 실수령' },
-          { text: fmt(t.net) + '메소' }
-        ]));
-        s.appendChild(row('kv', [
-          { cls: 'lbl', text: '분배자' },
-          { text: fmt(t.net) + '메소' + (t.leftover > 0 ? ' + 끝수 ' + fmt(t.leftover) + '메소' : '') + ' 보관' }
-        ]));
-        s.appendChild(row('dim kv', [
-          { cls: 'lbl', text: '검산 (건넴×' + r.R + '+보관)' },
-          { text: fmt(t.y * r.R + t.net + t.leftover) + ' = ' + potLbl + ' ✓' }
-        ]));
-        out.appendChild(s);
-      }
     }
 
     /* ==========================================================
@@ -1180,13 +1204,18 @@
        결과 복사
        ========================================================== */
     function copyText() {
+      // 칸 안의 덧말(.sub)은 따로 줄바꿈 없이 붙어 있으므로 조각마다 띄어서 잇습니다.
+      const textOf = function (el) {
+        return Array.prototype.map.call(el.childNodes, function (n) {
+          return n.textContent.trim();
+        }).filter(function (t) { return t !== ''; }).join(' ');
+      };
       const lines = [];
       $('out').querySelectorAll('.section').forEach(function (sec) {
-        lines.push('■ ' + sec.querySelector('h3').textContent);
+        lines.push('■ ' + textOf(sec.querySelector('h3')));
         sec.querySelectorAll('.r').forEach(function (rw) {
-          const cells = Array.prototype.map.call(rw.children, function (c) {
-            return c.textContent.trim();
-          }).filter(function (t) { return t !== ''; });
+          const cells = Array.prototype.map.call(rw.children, textOf)
+            .filter(function (t) { return t !== ''; });
           lines.push('  ' + cells.join('   '));
         });
         lines.push('');
@@ -1213,6 +1242,163 @@
     }
 
     /* ==========================================================
+       결과 캡쳐 — 결과 절을 PNG 한 장으로 굽습니다.
+
+       글꼴이 굴림·맑은고딕(기기에 있는 글꼴)이라 그림 안에 심을 것이
+       없어, 바깥 라이브러리 없이 SVG foreignObject에 결과를 그대로
+       담아 캔버스로 옮깁니다. 화면과 같은 스타일시트를 그림 안에도
+       넣어 주므로 보이는 그대로 찍힙니다.
+       ========================================================== */
+    const SHOT_PAD = 18;   // 그림 테두리 여백
+
+    // 버튼 글자를 잠깐 바꿔 결과를 알립니다.
+    let shotTimer = 0;
+    function shotSay(msg) {
+      const btn = $('shot');
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      btn.textContent = msg;
+      clearTimeout(shotTimer);
+      shotTimer = setTimeout(function () {
+        btn.textContent = btn.dataset.label;
+      }, 1800);
+    }
+
+    // 그림 속 @media는 SVG 자신의 크기로 따져지므로 화면과 어긋납니다.
+    // 그래서 지금 창 너비로 미리 풀어, 화면에 보이는 배치 그대로 굳힙니다.
+    function flattenMedia(css, w) {
+      let i;
+      while ((i = css.indexOf('@media')) !== -1) {
+        const open = css.indexOf('{', i);
+        if (open === -1) break;
+        let depth = 1, j = open + 1;
+        while (j < css.length && depth > 0) {
+          if (css[j] === '{') depth++;
+          else if (css[j] === '}') depth--;
+          j++;
+        }
+        const cond = css.slice(i + 6, open);
+        const min = /min-width:\s*(\d+)/.exec(cond);
+        const max = /max-width:\s*(\d+)/.exec(cond);
+        const hit = (!min || w >= Number(min[1])) && (!max || w <= Number(max[1]));
+        css = css.slice(0, i) + (hit ? css.slice(open + 1, j - 1) : '') + css.slice(j);
+      }
+      return css;
+    }
+
+    // 화면 밖에 결과를 한 번 깔아 실제 크기를 재고, 그 지면을 SVG로 만듭니다.
+    function shotSvg() {
+      const out = $('out');
+      const w = Math.max(Math.round(out.getBoundingClientRect().width), 360);
+      const rootStyle = getComputedStyle(document.documentElement);
+      const v = function (name) { return rootStyle.getPropertyValue(name).trim(); };
+
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:absolute; left:-10000px; top:0; width:' + (w + SHOT_PAD * 2) + 'px;';
+
+      // box-sizing을 content-box로 못 박아, 화면의 결과 폭을 그대로 씁니다.
+      const shot = document.createElement('div');
+      shot.className = 'res';
+      shot.setAttribute('style',
+        'box-sizing:content-box; width:' + w + 'px; padding:' + SHOT_PAD + 'px;' +
+        'background:' + v('--paper') + '; color:' + v('--ink') + ';' +
+        'font-family:' + v('--font-ui') + '; word-break:keep-all;');
+
+      const head = document.createElement('p');
+      head.className = 'shot-head';
+      head.textContent = '정산하기 · 플래닛 도우미';
+      shot.appendChild(head);
+
+      Array.prototype.forEach.call(out.children, function (el) {
+        shot.appendChild(el.cloneNode(true));
+      });
+
+      stage.appendChild(shot);
+      document.body.appendChild(stage);
+      const W = Math.ceil(shot.offsetWidth);
+      const H = Math.ceil(shot.offsetHeight);
+      const ser = new XMLSerializer();
+      const inner = Array.prototype.map.call(shot.children, function (el) {
+        return ser.serializeToString(el);
+      }).join('');
+      stage.remove();
+
+      // 화면과 같은 규칙을 그대로 넣되, :root에 있던 색 토큰은
+      // 그림의 바깥 상자(.res)에 걸어 줍니다.
+      const css = flattenMedia(
+        document.querySelector('style').textContent.replace(':root {', '.res {'),
+        window.innerWidth);
+      const attr = shot.getAttribute('style').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + (W * 2) + '" height="' + (H * 2) + '"' +
+        ' viewBox="0 0 ' + W + ' ' + H + '">' +
+        '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" class="res" style="' + attr + '">' +
+        '<style>' + css + '</style>' + inner +
+        '</div></foreignObject></svg>';
+
+      return { svg: svg, w: W * 2, h: H * 2, bg: v('--paper') };
+    }
+
+    function shotBlob() {
+      return new Promise(function (resolve, reject) {
+        const g = shotSvg();
+        const img = new Image();
+        img.onload = function () {
+          const cv = document.createElement('canvas');
+          cv.width = g.w;
+          cv.height = g.h;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = g.bg;                    // 투명 배경으로 새지 않게
+          ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(function (blob) {
+            blob ? resolve(blob) : reject(new Error('굽기 실패'));
+          }, 'image/png');
+        };
+        img.onerror = function () { reject(new Error('그리기 실패')); };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.svg);
+      });
+    }
+
+    function shotSave(blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const two = function (n) { return String(n).padStart(2, '0'); };
+      a.href = url;
+      a.download = '정산-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) +
+                   '-' + two(d.getHours()) + two(d.getMinutes()) + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+
+    // 클립보드에 그림을 넣을 수 있으면 넣고(바로 붙여넣기), 안 되면 파일로 내립니다.
+    function captureShot() {
+      if (!$('out').querySelector('.section')) {
+        shotSay('결과가 없습니다');
+        return;
+      }
+      shotSay('찍는 중…');
+      shotBlob().then(function (blob) {
+        const canClip = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
+        if (!canClip) {
+          shotSave(blob);
+          shotSay('이미지로 저장했습니다');
+          return;
+        }
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+          function () { shotSay('이미지를 복사했습니다'); },
+          function () { shotSave(blob); shotSay('이미지로 저장했습니다'); }
+        );
+      }, function () {
+        shotSay('캡쳐하지 못했습니다');
+      });
+    }
+
+    /* ==========================================================
        초기화
        ========================================================== */
     NUM_IDS.forEach(function (id) {
@@ -1226,6 +1412,7 @@
       onAny();
     });
     $('copy').addEventListener('click', copyText);
+    $('shot').addEventListener('click', captureShot);
     $('reset').addEventListener('click', function () {
       applyDefaults();
       $('items').innerHTML = '';
