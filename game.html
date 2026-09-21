@@ -144,6 +144,7 @@
     .prize-row { display: flex; align-items: center; gap: 8px; }
     .prize-row label { flex: none; width: 3.2em; text-align: right; color: var(--gold); font-weight: 800; font-size: .92rem; }
     .prize-row input { min-width: 0; padding: 8px 10px; }
+    .prizes.last .prize-row label { width: 6.2em; font-size: .85rem; }
 
     textarea, input[type=number], input[type=text] {
       font-family: var(--font-ui);
@@ -402,11 +403,8 @@
             <button class="on" data-win="first">먼저 들어온 쪽</button>
             <button data-win="last">마지막까지 남은 쪽</button>
           </div>
-          <label class="label" for="pin-count">당첨</label>
-          <input type="number" id="pin-count" min="1" max="99" value="1">
-          <span class="label">명</span>
         </div>
-        <span class="label" style="margin-top:14px">순위별 상품 · 참가자 수만큼 칸이 생깁니다 (비워도 됩니다)</span>
+        <span class="label" id="pin-prizes-label" style="margin-top:14px"></span>
         <div class="prizes" id="pin-prizes"></div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="pin-start">▶ 떨어뜨리기</button>
@@ -770,7 +768,7 @@
     const WARP_IN = [{ x: 60, y: 1940 }, { x: 420, y: 1940 }];   // 되돌아가는 관이 다시 내려놓는 자리
     const P = {
       engine: null, marbles: [], statics: [], spinners: [], gate: null,
-      finished: [], winners: [], prizes: [], state: 'idle', winMode: 'first', count: 1, fast: false,
+      finished: [], prizes: [], state: 'idle', winMode: 'first', count: 1, fast: false,
       cam: { x: W / 2, y: 200, z: 1 }, minY: -60, last: 0, built: false, raf: 0,
     };
     const pc = $('#pin-canvas');
@@ -810,7 +808,7 @@
       const engine = Engine.create({ positionIterations: 8, velocityIterations: 6 });
       engine.gravity.y = 1;
       P.engine = engine;
-      P.statics = []; P.spinners = []; P.marbles = []; P.finished = []; P.winners = [];
+      P.statics = []; P.spinners = []; P.marbles = []; P.finished = [];
       P.state = 'idle'; P.built = true;
 
       const add = (b) => { P.statics.push(b); return b; };
@@ -942,9 +940,14 @@
       if (!haveMatter) { toast('물리 엔진을 불러오지 못했습니다. 인터넷 연결을 확인해주세요'); return; }
       if (!parseNames().length) { toast('참가자를 먼저 적어주세요'); namesEl.focus(); return; }
       if (P.state !== 'idle') pinBuild();
-      P.winMode = $('#pin-mode .on').dataset.win;
-      P.count = Math.max(1, Math.min(99, +$('#pin-count').value || 1));
-      P.prizes = prizeVals.map(s => (s || '').trim());
+      // 당첨 인원은 따로 묻지 않습니다 — 상품이 적힌 마지막 칸까지가 당첨. 하나도 안 적었으면 한 명.
+      const n = P.marbles.length;
+      P.winMode = pinMode();
+      P.prizes = prizeVals[P.winMode].slice(0, n).map(s => (s || '').trim());
+      P.anyPrize = P.prizes.some(Boolean);
+      P.count = P.anyPrize ? P.prizes.reduce((k, s, i) => s ? i + 1 : k, 1) : 1;
+      if (P.winMode === 'last') P.count = Math.max(1, Math.min(n - 1, P.count));
+      P.decided = false;
       Matter.Composite.remove(P.engine.world, P.gate);
       P.state = 'running';
       $('#pin-banner').classList.remove('on');
@@ -961,9 +964,22 @@
     /* 결정적인 순간인가 — 이 구슬이 들어오면 당첨/탈락이 갈리는 때 */
     function decisive() {
       if (P.state !== 'running') return false;
-      if (P.winMode === 'first') return true;
-      return unfinished().length === P.count + 1;
+      // 먼저 들어온 쪽 — 다음에 들어올 등수에 상품이 걸려 있을 때
+      if (P.winMode === 'first') return slotWins(P.finished.length);
+      // 남은 쪽 — 마지막으로 빠져나가는 한 명부터, 남은 이들끼리 자리가 갈리는 동안
+      const u = unfinished().length;
+      return u >= 2 && u <= P.count + 1;
     }
+
+    /* 상품 칸 번호 — 먼저 들어온 쪽은 1등이 0번, 남은 쪽은 꼴찌가 0번 */
+    const slotOf = (rank) => P.winMode === 'first' ? rank : P.marbles.length - 1 - rank;
+    const slotWins = (slot) => slot >= 0 && slot < P.count && (!P.anyPrize || !!P.prizes[slot]);
+    function isWin(m) {
+      if (P.state === 'idle') return false;
+      if (m.plugin.done) return slotWins(slotOf(m.plugin.rank));
+      return P.winMode === 'last' && unfinished().length <= P.count;   // 아직 굴러오는 중이지만 이미 남은 쪽
+    }
+    const prizeOf = (m) => m.plugin.done ? (P.prizes[slotOf(m.plugin.rank)] || '') : '';
 
     function timeScale() {
       if (!decisive()) return 1;
@@ -1021,6 +1037,7 @@
         }
         if (m.position.y > GOAL) {
           m.plugin.done = true;
+          m.plugin.rank = P.finished.length;   // 0 이 1등
           P.finished.push(m);
           changed = true;
           // 들어온 구슬은 얌전히 쌓이게 — 더미에서 다시 튀어 오르지 않도록
@@ -1030,15 +1047,11 @@
 
       if (P.state !== 'running') { if (changed) pinSideRender(); return; }   // 끝난 뒤엔 당첨을 다시 정하지 않습니다
       const left = unfinished().length;
-      if (P.winMode === 'first' && P.finished.length >= P.count) {
-        P.winners = P.finished.slice(0, P.count);
-        pinEnd();
-      } else if (P.winMode === 'last') {
-        // 남은 사람이 당첨 인원까지 줄면 그들이 당첨 — 하지만 결승선까지 다 들어와야 끝납니다
-        if (left <= P.count && !P.winners.length) { P.winners = unfinished(); changed = true; }
-        if (left === 0) pinEnd();
-        else if (changed) pinSideRender();
-      } else if (changed) pinSideRender();
+      // 남은 쪽이 정해지는 순간 도착판에 금색으로 표시
+      if (P.winMode === 'last' && !P.decided && left <= P.count) { P.decided = true; changed = true; }
+      // 먼저 들어온 쪽은 상품 걸린 등수가 다 차면, 남은 쪽은 마지막 구슬까지 들어와야 끝납니다
+      if (P.winMode === 'first' ? P.finished.length >= P.count : left === 0) pinEnd();
+      else if (changed) pinSideRender();
     }
 
     function pinEnd() {
@@ -1048,10 +1061,9 @@
       $('#pin-fast').setAttribute('aria-pressed', 'false');
       pinSideRender();
       const banner = $('#pin-banner');
-      banner.textContent = '🎉 당첨 — ' + P.winners.map(m => {
-        const prize = P.prizes[P.finished.indexOf(m)];
-        return m.plugin.name + (prize ? ` (${prize})` : '');
-      }).join(', ');
+      // 상품 칸 순서대로 — 남은 쪽이면 꼴찌부터
+      const winners = P.finished.filter(isWin).sort((a, b) => slotOf(a.plugin.rank) - slotOf(b.plugin.rank));
+      banner.textContent = (P.winMode === 'first' ? '🎉 당첨 — ' : '🎯 꼴찌 — ') + winners.map(m => m.plugin.name + (prizeOf(m) ? ` (${prizeOf(m)})` : '')).join(', ');
       banner.classList.add('on');
     }
 
@@ -1063,8 +1075,8 @@
       ol.innerHTML = '';
       P.finished.forEach((m, i) => {
         const li = document.createElement('li');
-        if (P.winners.includes(m)) li.className = 'win';
-        const prize = P.prizes[i] || '';
+        if (isWin(m)) li.className = 'win';
+        const prize = prizeOf(m);
         li.innerHTML = `<span class="rank">${i + 1}등</span>` +
                        `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>` +
                        (prize ? `<span class="prize" title="${prize}">${prize}</span>` : '');
@@ -1076,7 +1088,7 @@
       ul.innerHTML = '';
       left.forEach(m => {
         const li = document.createElement('li');
-        if (P.winners.includes(m)) li.className = 'win';   // 남은 쪽 당첨 — 아직 굴러오는 중
+        if (isWin(m)) li.className = 'win';   // 남은 쪽 당첨 — 아직 굴러오는 중
         li.innerHTML = `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>` +
                        (m.plugin.warps ? `<span class="warp">↩${m.plugin.warps}</span>` : '');
         li.dataset.id = m.id;
@@ -1262,7 +1274,7 @@
       ms.forEach(m => {
         const { x, y } = m.position;
         if (y < vy0 || y > vy1) return;
-        const win = P.winners.includes(m);
+        const win = isWin(m);
         ctx.globalAlpha = m.plugin.done && !win ? .45 : 1;
         ctx.fillStyle = m.plugin.color;
         ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
@@ -1327,30 +1339,43 @@
     }
 
     /* 순위별 상품 칸 — 참가자 수만큼 (적어도 3칸). 적은 값은 칸이 줄었다 늘어도 남습니다 */
-    let prizeVals = (() => {
+    /*   먼저 들어온 쪽은 1등부터, 남은 쪽은 꼴찌부터 셉니다. 두 방식의 값은 따로 간직합니다. */
+    const pinMode = () => $('#pin-mode .on').dataset.win;
+    const prizeVals = (() => {
+      const v = { first: [], last: [] };
       const raw = store.get('game.prizes', '');
-      try { const a = JSON.parse(raw); if (Array.isArray(a)) return a; } catch (e) {}
-      return raw ? raw.split('\n') : [];   // 예전 한 칸짜리로 저장된 값
+      try {
+        const a = JSON.parse(raw);
+        if (Array.isArray(a)) v.first = a;                         // 예전: 배열 하나
+        else if (a && typeof a === 'object') { v.first = a.first || []; v.last = a.last || []; }
+      } catch (e) { if (raw) v.first = raw.split('\n'); }          // 더 예전: 한 칸짜리
+      return v;
     })();
-    let prizeRows = -1;
+    const prizeLabel = (mode, i) => mode === 'first' ? (i + 1) + '등' : i === 0 ? '꼴찌' : `끝에서 ${i + 1}번째`;
+    let prizeKey = '';
     function prizeRender() {
+      const mode = pinMode();
       const n = Math.min(50, Math.max(3, parseNames().length));
-      if (n === prizeRows) return;
-      prizeRows = n;
+      if (mode + n === prizeKey) return;
+      prizeKey = mode + n;
+      $('#pin-prizes-label').textContent = mode === 'first'
+        ? '순위별 상품 · 적어둔 마지막 등수까지 들어오면 발표합니다 (다 비우면 1등 한 명)'
+        : '뒤에서부터 · 꼴찌에게 돌아갈 것을 적으세요 (다 비우면 꼴찌 한 명)';
       const box = $('#pin-prizes');
+      box.classList.toggle('last', mode === 'last');
       box.innerHTML = '';
       for (let i = 0; i < n; i++) {
         const row = document.createElement('div');
         row.className = 'prize-row';
         const label = document.createElement('label');
         label.htmlFor = 'prize-' + i;
-        label.textContent = (i + 1) + '등';
+        label.textContent = prizeLabel(mode, i);
         const input = document.createElement('input');
         input.type = 'text'; input.id = 'prize-' + i; input.maxLength = 30;
         input.autocomplete = 'off'; input.spellcheck = false;
-        input.value = prizeVals[i] || '';
+        input.value = prizeVals[mode][i] || '';
         input.addEventListener('input', () => {
-          prizeVals[i] = input.value;
+          prizeVals[mode][i] = input.value;
           store.set('game.prizes', JSON.stringify(prizeVals));
         });
         row.append(label, input);
@@ -1382,6 +1407,7 @@
     });
     $$('#pin-mode button').forEach(b => b.addEventListener('click', () => {
       $$('#pin-mode button').forEach(x => x.classList.toggle('on', x === b));
+      prizeRender();
     }));
     window.addEventListener('resize', pinCanvasSize);
 
