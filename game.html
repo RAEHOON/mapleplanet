@@ -285,6 +285,8 @@
     #pin-side ul li { color: var(--ink-dim); }
     #pin-side ul li.lead { color: var(--ink); font-weight: 800; }
     #pin-side li .warp { flex: none; margin-left: auto; color: var(--violet); font-size: .72rem; font-weight: normal; }
+    #pin-side li .prize { margin-left: auto; padding-left: 6px; color: var(--gold); font-size: .74rem; font-weight: normal; overflow: hidden; text-overflow: ellipsis; }
+    #pin-side li.win .prize { color: var(--paper-in); font-weight: 800; }
     #pin-side .empty { color: var(--ink-faint); padding: 4px 10px 8px; }
 
     /* ============================================================
@@ -398,6 +400,8 @@
           <input type="number" id="pin-count" min="1" max="99" value="1">
           <span class="label">명</span>
         </div>
+        <label class="label" for="pin-prizes" style="margin-top:14px">순위별 상품 · 한 줄에 하나, 1등부터 차례로 (비워도 됩니다)</label>
+        <textarea id="pin-prizes" placeholder="치킨&#10;커피&#10;꽝" spellcheck="false" style="min-height:72px"></textarea>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="pin-start">▶ 떨어뜨리기</button>
           <span class="hint" style="margin:0">떨어뜨리면 화면이 꽉 차고, 결승선 가까이 가면 저절로 느려지며 확대됩니다</span>
@@ -760,7 +764,7 @@
     const WARP_IN = [{ x: 60, y: 1940 }, { x: 420, y: 1940 }];   // 되돌아가는 관이 다시 내려놓는 자리
     const P = {
       engine: null, marbles: [], statics: [], spinners: [], gate: null,
-      finished: [], winners: [], state: 'idle', winMode: 'first', count: 1, fast: false,
+      finished: [], winners: [], prizes: [], state: 'idle', winMode: 'first', count: 1, fast: false,
       cam: { x: W / 2, y: 200, z: 1 }, minY: -60, last: 0, built: false, raf: 0,
     };
     const pc = $('#pin-canvas');
@@ -925,6 +929,8 @@
       if (P.state !== 'idle') pinBuild();
       P.winMode = $('#pin-mode .on').dataset.win;
       P.count = Math.max(1, Math.min(99, +$('#pin-count').value || 1));
+      // 상품은 줄 순서가 등수 — "1등 치킨"처럼 앞에 등수를 적어도 알아듣습니다
+      P.prizes = $('#pin-prizes').value.split('\n').map(s => s.trim().replace(/^\d+\s*등\s*[:：.\-]?\s*/, ''));
       Matter.Composite.remove(P.engine.world, P.gate);
       P.state = 'running';
       $('#pin-banner').classList.remove('on');
@@ -1017,7 +1023,10 @@
       $('#pin-fast').setAttribute('aria-pressed', 'false');
       pinSideRender();
       const banner = $('#pin-banner');
-      banner.textContent = '🎉 당첨 — ' + P.winners.map(m => m.plugin.name).join(', ');
+      banner.textContent = '🎉 당첨 — ' + P.winners.map(m => {
+        const prize = P.prizes[P.finished.indexOf(m)];
+        return m.plugin.name + (prize ? ` (${prize})` : '');
+      }).join(', ');
       banner.classList.add('on');
     }
 
@@ -1030,8 +1039,10 @@
       P.finished.forEach((m, i) => {
         const li = document.createElement('li');
         if (P.winners.includes(m)) li.className = 'win';
+        const prize = m.plugin.survivor ? '' : (P.prizes[i] || '');
         li.innerHTML = `<span class="rank">${m.plugin.survivor ? '남음' : (i + 1) + '등'}</span>` +
-                       `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>`;
+                       `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>` +
+                       (prize ? `<span class="prize" title="${prize}">${prize}</span>` : '');
         ol.appendChild(li);
       });
       const left = unfinished();
@@ -1297,6 +1308,8 @@
     }
 
     $('#pin-start').addEventListener('click', pinStart);
+    $('#pin-prizes').value = store.get('game.prizes', '');
+    $('#pin-prizes').addEventListener('input', (e) => store.set('game.prizes', e.target.value));
     $('#pin-reset').addEventListener('click', () => {
       // 꽉 찬 화면에서는 바로 다시 떨어뜨리고, 아니면 출발칸으로 되돌립니다
       pinBuild();
