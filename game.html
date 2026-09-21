@@ -139,7 +139,13 @@
     .hint { font-size: .85rem; color: var(--ink-faint); margin-top: 6px; }
     .hint b { color: var(--gold); }
 
-    textarea, input[type=number] {
+    /* 순위별 상품 — 등수마다 한 칸 */
+    .prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 10px; }
+    .prize-row { display: flex; align-items: center; gap: 8px; }
+    .prize-row label { flex: none; width: 3.2em; text-align: right; color: var(--gold); font-weight: 800; font-size: .92rem; }
+    .prize-row input { min-width: 0; padding: 8px 10px; }
+
+    textarea, input[type=number], input[type=text] {
       font-family: var(--font-ui);
       font-size: 16px;               /* 모바일 자동 확대 방지 */
       color: var(--ink);
@@ -400,8 +406,8 @@
           <input type="number" id="pin-count" min="1" max="99" value="1">
           <span class="label">명</span>
         </div>
-        <label class="label" for="pin-prizes" style="margin-top:14px">순위별 상품 · 한 줄에 하나, 1등부터 차례로 (비워도 됩니다)</label>
-        <textarea id="pin-prizes" placeholder="치킨&#10;커피&#10;꽝" spellcheck="false" style="min-height:72px"></textarea>
+        <span class="label" style="margin-top:14px">순위별 상품 · 참가자 수만큼 칸이 생깁니다 (비워도 됩니다)</span>
+        <div class="prizes" id="pin-prizes"></div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="pin-start">▶ 떨어뜨리기</button>
           <span class="hint" style="margin:0">떨어뜨리면 화면이 꽉 차고, 결승선 가까이 가면 저절로 느려지며 확대됩니다</span>
@@ -938,8 +944,7 @@
       if (P.state !== 'idle') pinBuild();
       P.winMode = $('#pin-mode .on').dataset.win;
       P.count = Math.max(1, Math.min(99, +$('#pin-count').value || 1));
-      // 상품은 줄 순서가 등수 — "1등 치킨"처럼 앞에 등수를 적어도 알아듣습니다
-      P.prizes = $('#pin-prizes').value.split('\n').map(s => s.trim().replace(/^\d+\s*등\s*[:：.\-]?\s*/, ''));
+      P.prizes = prizeVals.map(s => (s || '').trim());
       Matter.Composite.remove(P.engine.world, P.gate);
       P.state = 'running';
       $('#pin-banner').classList.remove('on');
@@ -1321,16 +1326,48 @@
       if (!P.raf) P.raf = requestAnimationFrame(pinLoop);
     }
 
+    /* 순위별 상품 칸 — 참가자 수만큼 (적어도 3칸). 적은 값은 칸이 줄었다 늘어도 남습니다 */
+    let prizeVals = (() => {
+      const raw = store.get('game.prizes', '');
+      try { const a = JSON.parse(raw); if (Array.isArray(a)) return a; } catch (e) {}
+      return raw ? raw.split('\n') : [];   // 예전 한 칸짜리로 저장된 값
+    })();
+    let prizeRows = -1;
+    function prizeRender() {
+      const n = Math.min(50, Math.max(3, parseNames().length));
+      if (n === prizeRows) return;
+      prizeRows = n;
+      const box = $('#pin-prizes');
+      box.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const row = document.createElement('div');
+        row.className = 'prize-row';
+        const label = document.createElement('label');
+        label.htmlFor = 'prize-' + i;
+        label.textContent = (i + 1) + '등';
+        const input = document.createElement('input');
+        input.type = 'text'; input.id = 'prize-' + i; input.maxLength = 30;
+        input.autocomplete = 'off'; input.spellcheck = false;
+        input.value = prizeVals[i] || '';
+        input.addEventListener('input', () => {
+          prizeVals[i] = input.value;
+          store.set('game.prizes', JSON.stringify(prizeVals));
+        });
+        row.append(label, input);
+        box.appendChild(row);
+      }
+    }
+
     let pinNamesTimer = 0;
     function pinNamesChanged() {
+      prizeRender();
       if (P.state === 'running') return;
       clearTimeout(pinNamesTimer);
       pinNamesTimer = setTimeout(() => { if (P.built) pinBuild(); }, 400);
     }
 
     $('#pin-start').addEventListener('click', pinStart);
-    $('#pin-prizes').value = store.get('game.prizes', '');
-    $('#pin-prizes').addEventListener('input', (e) => store.set('game.prizes', e.target.value));
+    prizeRender();
     $('#pin-reset').addEventListener('click', () => {
       // 꽉 찬 화면에서는 바로 다시 떨어뜨리고, 아니면 출발칸으로 되돌립니다
       pinBuild();
