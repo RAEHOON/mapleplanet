@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>플래닛 도우미</title>
-  <meta name="description" content="메소 환율 계산기 · 유혹 타이머 · 정산하기. 주소창에 한글로 넥슨.kr 을 치면 바로 열립니다.">
+  <meta name="description" content="메소 환율 계산기 · 유혹 타이머 · 정산하기 · 사다리·핀볼 뽑기. 주소창에 한글로 넥슨.kr 을 치면 바로 열립니다.">
   <meta property="og:title" content="플래닛 도우미">
-  <meta property="og:description" content="한글로 넥슨.kr 을 찾아주세요 — 메소 계산기 · 타이머 · 정산을 한 곳에서.">
+  <meta property="og:description" content="한글로 넥슨.kr 을 찾아주세요 — 메소 계산기 · 타이머 · 정산 · 뽑기를 한 곳에서.">
   <meta name="theme-color" content="#1c1813">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +30,7 @@
       --seal:       #e08163;   /* 계산기 */
       --indigo:     #85b6d4;   /* 타이머 */
       --celadon:    #8fc0a0;   /* 정산 */
+      --violet:     #b9a0dc;   /* 사다리·핀볼 */
 
       --font-ui:  'Gulim', '굴림', 'Malgun Gothic', sans-serif;
       --font-num: 'Gulim', '굴림', 'Malgun Gothic', sans-serif;
@@ -178,22 +179,6 @@
       color: var(--accent);
     }
 
-    /* 문의·후원 — 이동하지 않는 안내판이라 눌리는 효과를 뺍니다 */
-    .tile.static { cursor: default; }
-    .tile.static:hover,
-    .tile.static:active {
-      background: var(--paper);
-      transform: none;
-      box-shadow: 5px 5px 0 rgba(0, 0, 0, .45);
-    }
-
-    /* 이메일·닉네임 — 어두운 지면과 또렷이 대비되게 금박으로 */
-    .tile.static .desc b {
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 16px;
-    }
-
     /* ============================================================
        하단
        ============================================================ */
@@ -305,22 +290,33 @@
         </span>
       </a>
 
-      <div class="tile static" style="--accent: var(--gold);">
-        <!-- 편지 봉투 — 문의와 마음이 오가는 곳 -->
+      <a class="tile" href="game.html" style="--accent: var(--violet);">
+        <!-- 사다리 위를 구르는 구슬 — 뽑기 -->
         <svg class="icon" width="46" height="46" viewBox="0 0 48 48" fill="none"
              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
              aria-hidden="true">
-          <path d="M6 13 h36 v24 h-36 Z"></path>
-          <path d="M6 14 L24 27 L42 14"></path>
+          <path d="M12 5 v38"></path>
+          <path d="M26 5 v38"></path>
+          <path d="M12 13 h14"></path>
+          <path d="M12 24 h14"></path>
+          <path d="M12 35 h14"></path>
+          <circle cx="38" cy="12" r="4.5"></circle>
+          <circle cx="38" cy="36" r="4.5"></circle>
+          <path d="M38 17 v14" stroke-dasharray="2 3"></path>
         </svg>
 
-        <span class="name">문의 · 후원</span>
-        <p class="desc">
-          문의 <b>felgoo1234@gmail.com</b><br>
-          후원 닉네임 <b>택배용쿠팡맨</b><br>
-          사용하고 감동이 있으시다면 택배....ㅎ 사랑합니다
-        </p>
-      </div>
+        <span class="name">사다리 · 핀볼</span>
+        <p class="desc">이름을 적고 사다리를 타거나<br>구슬을 떨어뜨려 한 명을 뽑습니다</p>
+
+        <span class="go">
+          펼쳐 보기
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M4 12 h14 M13 6 l6 6 l-6 6"></path>
+          </svg>
+        </span>
+      </a>
 
     </main>
 

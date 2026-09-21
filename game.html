@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사다리 · 핀볼</title>
+  <meta name="description" content="이름을 적고 사다리를 타거나 구슬을 떨어뜨려 한 명을 뽑는 뽑기 도구.">
+  <meta property="og:title" content="사다리 · 핀볼 — 플래닛 도우미">
+  <meta property="og:description" content="사다리타기와 핀볼 구슬 뽑기를 한 곳에서.">
+  <meta name="theme-color" content="#1c1813">
+  <style>
+    /* ============================================================
+       디자인 토큰 — 타이머·정산과 같은 값을 씁니다.
+       ============================================================ */
+    :root {
+      --bg-mid:       #1c1813;
+      --panel:        #262019;
+      --panel-top:    #2f2820;
+      --line:         #6a5c46;
+      --line-soft:    #443a2c;
+
+      --ink:          #f6edd8;
+      --ink-dim:      #c3b492;
+      --ink-faint:    #8d7c5e;
+
+      --paper-in:     #100d09;
+
+      --gold:         #dcbb4c;
+      --seal:         #e08163;
+      --violet:       #b9a0dc;   /* 이 페이지의 강조색 */
+      --ok:           #6fae72;
+
+      --shadow-panel: 5px 5px 0 rgba(0,0,0,.45);
+      --shadow-key:   3px 3px 0 rgba(0,0,0,.5);
+
+      --font-ui:      'Gulim', '굴림', 'Malgun Gothic', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 64px;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background: var(--bg-mid);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 980px; margin: 0 auto; }
+
+    /* ============================================================
+       헤더
+       ============================================================ */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .eyebrow { font-size: 13px; color: var(--ink-dim); letter-spacing: .18em; }
+
+    .home {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--ink-dim);
+      text-decoration: none;
+      font-size: .92rem;
+      padding: 6px 14px;
+      border: 2px solid var(--line);
+      background: var(--panel);
+    }
+    .home:hover { color: var(--ink); border-color: var(--gold); }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+      border-top: 4px solid var(--gold);
+      border-bottom: 4px solid var(--gold);
+    }
+    h1 {
+      font-size: clamp(1.7rem, 5.5vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: .12em;
+      margin: 0;
+      padding: 22px 8px 8px;
+      border-bottom: 1px solid var(--line);
+      text-wrap: balance;
+    }
+    .subtitle { color: var(--ink-dim); font-size: .95rem; margin: 0; padding: 9px 8px 18px; }
+
+    /* ============================================================
+       탭 — 사다리 / 핀볼
+       ============================================================ */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      font-family: var(--font-ui);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      min-height: 50px;
+      color: var(--ink-dim);
+      background: var(--panel);
+      border: 2px solid var(--line);
+      cursor: pointer;
+      box-shadow: var(--shadow-key);
+    }
+    .tab:hover { border-color: var(--violet); color: var(--ink); }
+    .tab.on { color: var(--paper-in); background: var(--violet); border-color: var(--violet); }
+    .tab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+    /* ============================================================
+       공통 조각 — 패널·버튼·칩
+       ============================================================ */
+    .panel {
+      background: var(--panel);
+      border: 2px solid var(--line);
+      box-shadow: var(--shadow-panel);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      letter-spacing: .08em;
+      color: var(--violet);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .label { display: block; font-size: .9rem; color: var(--ink-dim); margin-bottom: 6px; }
+    .hint { font-size: .85rem; color: var(--ink-faint); margin-top: 6px; }
+    .hint b { color: var(--gold); }
+
+    textarea, input[type=number] {
+      font-family: var(--font-ui);
+      font-size: 16px;               /* 모바일 자동 확대 방지 */
+      color: var(--ink);
+      background: var(--paper-in);
+      border: 2px solid var(--line);
+      padding: 10px 12px;
+      width: 100%;
+    }
+    textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+    textarea:focus, input:focus { outline: none; border-color: var(--violet); }
+    input[type=number] { width: 84px; text-align: center; }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-size: .95rem;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--panel-top), var(--panel));
+      border: 2px solid var(--line);
+      padding: 9px 15px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: var(--shadow-key);
+      transition: transform .08s, box-shadow .08s, border-color .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover  { border-color: var(--gold); }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+    .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn.primary { color: var(--paper-in); background: var(--violet); border-color: var(--violet); font-weight: 800; }
+    .btn.on { color: var(--paper-in); background: var(--gold); border-color: var(--gold); font-weight: 800; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .row + .row { margin-top: 10px; }
+    .row .label { margin: 0; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-family: var(--font-ui);
+      font-size: .9rem;
+      color: var(--ink-dim);
+      background: var(--paper-in);
+      border: 2px solid var(--line);
+      padding: 6px 12px;
+      min-height: 40px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--gold); color: var(--ink); }
+    .chip.done { color: var(--ink-faint); border-style: dashed; cursor: default; }
+
+    /* 참가자 이름 칩 — 사다리 세로줄 색과 같은 색 */
+    .chip.who { border-color: var(--c); color: var(--ink); font-weight: 700; }
+    .chip.who.done { background: var(--c); color: var(--paper-in); border-style: solid; }
+
+    .seg { display: inline-flex; border: 2px solid var(--line); }
+    .seg button {
+      font-family: var(--font-ui);
+      font-size: .95rem;
+      color: var(--ink-dim);
+      background: var(--paper-in);
+      border: 0;
+      padding: 9px 14px;
+      min-height: 40px;
+      cursor: pointer;
+    }
+    .seg button + button { border-left: 2px solid var(--line); }
+    .seg button.on { color: var(--paper-in); background: var(--gold); font-weight: 800; }
+
+    .mode[hidden] { display: none; }
+
+    /* ============================================================
+       사다리
+       ============================================================ */
+    .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+    #ladder-canvas { display: block; touch-action: manipulation; cursor: pointer; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .95rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+    th { color: var(--ink-faint); font-weight: normal; font-size: .85rem; }
+    td.res { font-weight: 800; color: var(--gold); }
+    td .dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: middle; }
+
+    /* ============================================================
+       핀볼
+       ============================================================ */
+    .pin-stage { display: grid; grid-template-columns: 1fr 220px; gap: 14px; }
+    .pin-canvas-wrap { position: relative; background: var(--paper-in); border: 2px solid var(--line); }
+    #pin-canvas { display: block; width: 100%; height: clamp(360px, 70vh, 660px); }
+
+    #pin-banner {
+      position: absolute;
+      left: 50%; top: 14px;
+      transform: translateX(-50%);
+      max-width: 92%;
+      padding: 10px 18px;
+      color: var(--paper-in);
+      background: var(--gold);
+      border: 2px solid var(--line);
+      box-shadow: var(--shadow-key);
+      font-weight: 800;
+      font-size: 1.05rem;
+      text-align: center;
+      pointer-events: none;
+      display: none;
+    }
+    #pin-banner.on { display: block; animation: pop .35s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translate(-50%, -12px) scale(.9); } }
+
+    .pin-side { display: flex; flex-direction: column; min-height: 0; }
+    .pin-side h3 { margin: 0 0 8px; font-size: .9rem; color: var(--ink-faint); letter-spacing: .08em; font-weight: normal; }
+    #pin-results {
+      list-style: none; margin: 0; padding: 0;
+      overflow-y: auto;
+      max-height: 620px;
+      border: 2px solid var(--line-soft);
+      background: var(--paper-in);
+    }
+    #pin-results li {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: .92rem;
+    }
+    #pin-results li .rank { width: 2.2em; color: var(--ink-faint); font-size: .85rem; }
+    #pin-results li .dot { width: 12px; height: 12px; flex: none; border-radius: 50%; }
+    #pin-results li.win { color: var(--paper-in); background: var(--gold); font-weight: 800; }
+    #pin-results li.win .rank { color: var(--paper-in); }
+    #pin-results .empty { color: var(--ink-faint); padding: 14px 10px; font-size: .88rem; }
+
+    /* ============================================================
+       토스트·푸터·좁은 화면
+       ============================================================ */
+    #toasts {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 950; display: flex; flex-direction: column; gap: 8px; align-items: center;
+      pointer-events: none; width: min(92vw, 420px);
+    }
+    .toast {
+      width: 100%; font-size: 1rem; color: var(--paper-in); background: var(--gold);
+      border: 2px solid var(--line); padding: 11px 15px; box-shadow: var(--shadow-key);
+      animation: toast-in .3s ease-out, toast-out .4s ease-in 2.6s forwards;
+    }
+    @keyframes toast-in  { from { opacity: 0; transform: translateY(-18px); } }
+    @keyframes toast-out { to   { opacity: 0; transform: translateY(-18px); } }
+
+    footer {
+      margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line-soft);
+      text-align: center; color: var(--ink-faint); font-size: 13px; line-height: 1.9;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 16px 10px 48px; }
+      .pin-stage { grid-template-columns: 1fr; }
+      #pin-canvas { height: clamp(320px, 62vh, 560px); }
+      #pin-results { max-height: 220px; }
+    }
+  </style>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+
+  <div id="toasts"></div>
+
+  <div class="wrap">
+
+    <div class="topbar">
+      <a class="home" href="index.html">← 뒤로가기</a>
+      <span class="eyebrow">플래닛 도우미</span>
+    </div>
+
+    <header>
+      <h1>사다리 · 핀볼</h1>
+      <p class="subtitle">이름을 적고, 사다리를 타거나 구슬을 떨어뜨려 뽑습니다</p>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" role="tab" data-tab="ladder" aria-selected="true">사다리타기</button>
+      <button class="tab" role="tab" data-tab="pinball" aria-selected="false">핀볼하기</button>
+    </div>
+
+    <!-- 참가자 — 두 놀이가 함께 씁니다 -->
+    <section class="panel">
+      <h2>참가자</h2>
+      <label class="label" for="names">한 줄에 한 명 (쉼표로 이어 써도 됩니다) · <b>이름*3</b> 이라 쓰면 세 개</label>
+      <textarea id="names" placeholder="홍길동&#10;임꺽정&#10;전우치*2" spellcheck="false"></textarea>
+      <div class="hint">지금 <b id="names-count">0</b>명 · 이 브라우저에 저장됩니다</div>
+    </section>
+
+    <!-- ========================== 사다리 ========================== -->
+    <section class="mode" id="mode-ladder">
+
+      <div class="panel">
+        <h2>결과 칸</h2>
+        <label class="label" for="ladder-results">사다리 아래에 놓일 것들 · 한 줄에 하나 · 모자라면 <b>꽝</b>으로 채웁니다</label>
+        <textarea id="ladder-results" placeholder="당첨&#10;꽝&#10;꽝" spellcheck="false" style="min-height:72px"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="chip" data-preset="win1">당첨 1명</button>
+          <button class="chip" data-preset="win2">당첨 2명</button>
+          <button class="chip" data-preset="rank">순위 매기기</button>
+          <button class="chip" data-preset="team">두 팀 나누기</button>
+          <button class="chip" data-preset="clear">비우기</button>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" id="ladder-make">사다리 만들기</button>
+          <span class="hint" style="margin:0">만들 때마다 가로줄과 결과 자리가 새로 섞입니다</span>
+        </div>
+      </div>
+
+      <div class="panel" id="ladder-stage" hidden>
+        <h2>누구부터 탈까요</h2>
+        <div class="chips" id="ladder-who"></div>
+        <div class="row" style="margin:12px 0">
+          <button class="btn" id="ladder-all">▶ 전부 타기</button>
+          <button class="btn" id="ladder-reveal">결과만 바로 보기</button>
+          <button class="btn" id="ladder-again">↺ 다시 섞기</button>
+        </div>
+        <div class="scroll"><canvas id="ladder-canvas"></canvas></div>
+        <table id="ladder-table" hidden>
+          <thead><tr><th>이름</th><th>결과</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- ========================== 핀볼 ========================== -->
+    <section class="mode" id="mode-pinball" hidden>
+
+      <div class="panel">
+        <h2>뽑는 방법</h2>
+        <div class="row">
+          <div class="seg" id="pin-mode">
+            <button class="on" data-win="first">먼저 들어온 쪽</button>
+            <button data-win="last">마지막까지 남은 쪽</button>
+          </div>
+          <label class="label" for="pin-count">당첨</label>
+          <input type="number" id="pin-count" min="1" max="99" value="1">
+          <span class="label">명</span>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" id="pin-start">▶ 떨어뜨리기</button>
+          <button class="btn" id="pin-fast" aria-pressed="false">⏩ 빨리 감기</button>
+          <button class="btn" id="pin-reset">↺ 다시</button>
+          <span class="hint" style="margin:0">결승선 가까이 가면 저절로 느려지며 확대됩니다</span>
+        </div>
+      </div>
+
+      <div class="pin-stage">
+        <div class="pin-canvas-wrap">
+          <canvas id="pin-canvas"></canvas>
+          <div id="pin-banner"></div>
+        </div>
+        <aside class="pin-side">
+          <h3>들어온 순서</h3>
+          <ol id="pin-results"><li class="empty">아직 아무도 안 들어왔어요</li></ol>
+        </aside>
+      </div>
+
+    </section>
+
+    <footer>
+      참가자 이름은 이 브라우저에만 저장됩니다.<br>
+      이 페이지는 넥슨코리아와 무관한 비공식 팬 페이지입니다.
+    </footer>
+
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const $  = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+    const store = {
+      get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    };
+
+    function toast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      $('#toasts').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const hue = (i, n) => `hsl(${Math.round(360 / n * i)} 70% 62%)`;
+
+    /* ==========================================================
+       참가자 — "이름*3" 은 같은 이름 세 개로 펼칩니다
+       ========================================================== */
+    const namesEl = $('#names');
+    namesEl.value = store.get('game.names', '');
+
+    function parseNames() {
+      const out = [];
+      namesEl.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).forEach(tok => {
+        let name = tok, count = 1;
+        const m = tok.match(/^(.*?)\s*[*xX×]\s*(\d+)$/);
+        if (m) { name = m[1].trim() || '?'; count = Math.min(50, +m[2] || 1); }
+        for (let i = 0; i < count; i++) out.push(name);
+      });
+      return out.slice(0, 200);
+    }
+
+    /* 사다리는 같은 이름이 있으면 뒤에 번호를 붙여 구분합니다 */
+    function uniqueNames(list) {
+      const total = {}, seen = {};
+      list.forEach(n => { total[n] = (total[n] || 0) + 1; });
+      return list.map(n => {
+        if (total[n] === 1) return n;
+        seen[n] = (seen[n] || 0) + 1;
+        return `${n}${seen[n]}`;
+      });
+    }
+
+    function updateCount() { $('#names-count').textContent = parseNames().length; }
+    namesEl.addEventListener('input', () => {
+      store.set('game.names', namesEl.value);
+      updateCount();
+      pinNamesChanged();
+    });
+    updateCount();
+
+    /* ==========================================================
+       탭
+       ========================================================== */
+    function showTab(id) {
+      $$('.tab').forEach(t => {
+        const on = t.dataset.tab === id;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', on);
+      });
+      $('#mode-ladder').hidden  = id !== 'ladder';
+      $('#mode-pinball').hidden = id !== 'pinball';
+      store.set('game.tab', id);
+      if (id === 'pinball') pinShown();
+    }
+    $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+    /* ==========================================================
+       사다리타기
+       ========================================================== */
+    const L = {
+      n: 0, rows: 0, rungs: [], names: [], results: [],
+      traced: new Map(),          // col -> { path, end }
+      revealed: new Set(),        // 공개된 결과 칸
+      queue: [], running: false, partial: null,
+      pad: 44, rowH: 32, y0: 74, gap: 80, w: 0, h: 0,
+    };
+    const lc = $('#ladder-canvas');
+    const lctx = lc.getContext('2d');
+    const resultsEl = $('#ladder-results');
+
+    /* 결과 프리셋 */
+    $$('[data-preset]').forEach(b => b.addEventListener('click', () => {
+      const n = Math.max(2, parseNames().length);
+      const p = b.dataset.preset;
+      let list = [];
+      if (p === 'win1') list = ['당첨', ...Array(n - 1).fill('꽝')];
+      if (p === 'win2') list = ['당첨', '당첨', ...Array(Math.max(0, n - 2)).fill('꽝')];
+      if (p === 'rank') list = Array.from({ length: n }, (_, i) => `${i + 1}등`);
+      if (p === 'team') list = Array.from({ length: n }, (_, i) => i < n / 2 ? 'A팀' : 'B팀');
+      resultsEl.value = list.join('\n');
+    }));
+
+    function ladderMake() {
+      const names = uniqueNames(parseNames());
+      if (names.length < 2) { toast('참가자를 두 명 이상 적어주세요'); namesEl.focus(); return; }
+      if (names.length > 40) { toast('사다리는 40명까지만 됩니다'); return; }
+
+      let res = resultsEl.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      if (!res.length) res = ['당첨'];
+      while (res.length < names.length) res.push('꽝');
+      res = shuffle(res.slice(0, names.length));
+
+      const n = names.length;
+      const rows = Math.min(22, Math.max(8, n * 2));
+      const rungs = [];
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < n - 1; c++) row[c] = (c > 0 && row[c - 1]) ? false : Math.random() < .42;
+        rungs.push(row);
+      }
+      // 이웃한 두 줄 사이에 가로줄이 하나도 없으면 억지로 하나 놓습니다
+      for (let c = 0; c < n - 1; c++) {
+        if (rungs.some(row => row[c])) continue;
+        for (let t = 0; t < 30; t++) {
+          const r = Math.floor(Math.random() * rows);
+          if (!rungs[r][c - 1] && !rungs[r][c + 1]) { rungs[r][c] = true; break; }
+        }
+      }
+
+      Object.assign(L, { n, rows, rungs, names, results: res, traced: new Map(), revealed: new Set(), queue: [], running: false, partial: null });
+
+      // 이름 칩
+      const who = $('#ladder-who');
+      who.innerHTML = '';
+      names.forEach((nm, i) => {
+        const b = document.createElement('button');
+        b.className = 'chip who';
+        b.style.setProperty('--c', hue(i, n));
+        b.textContent = nm;
+        b.addEventListener('click', () => ladderEnqueue(i));
+        who.appendChild(b);
+      });
+
+      const tb = $('#ladder-table');
+      tb.hidden = true;
+      tb.querySelector('tbody').innerHTML = '';
+
+      $('#ladder-stage').hidden = false;
+      ladderLayout();
+      ladderDraw();
+      $('#ladder-stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function ladderLayout() {
+      const avail = lc.parentElement.clientWidth || 600;
+      L.gap = Math.max(56, Math.min(120, (avail - L.pad * 2) / (L.n - 1)));
+      L.w = Math.round(L.pad * 2 + (L.n - 1) * L.gap);
+      L.h = L.y0 + L.rowH * (L.rows + 1) + 70;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      lc.width = L.w * dpr; lc.height = L.h * dpr;
+      lc.style.width = L.w + 'px'; lc.style.height = L.h + 'px';
+      lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const colX = (c) => L.pad + c * L.gap;
+    const rungY = (r) => L.y0 + L.rowH * (r + 1);
+    const botY = () => L.y0 + L.rowH * (L.rows + 1);
+
+    function ladderPath(c0) {
+      let c = c0;
+      const pts = [[colX(c), L.y0]];
+      for (let r = 0; r < L.rows; r++) {
+        const y = rungY(r);
+        if (L.rungs[r][c])              { pts.push([colX(c), y], [colX(c + 1), y]); c++; }
+        else if (c > 0 && L.rungs[r][c - 1]) { pts.push([colX(c), y], [colX(c - 1), y]); c--; }
+      }
+      pts.push([colX(c), botY()]);
+      return { path: pts, end: c };
+    }
+
+    function pathLen(p) {
+      let s = 0;
+      for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      return s;
+    }
+
+    function strokePath(p, upto, color, width) {
+      lctx.strokeStyle = color; lctx.lineWidth = width; lctx.lineCap = 'round'; lctx.lineJoin = 'round';
+      lctx.beginPath();
+      lctx.moveTo(p[0][0], p[0][1]);
+      let left = upto;
+      for (let i = 1; i < p.length; i++) {
+        const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1];
+        const d = Math.hypot(dx, dy);
+        if (upto != null && left < d) { lctx.lineTo(p[i - 1][0] + dx * left / d, p[i - 1][1] + dy * left / d); break; }
+        lctx.lineTo(p[i][0], p[i][1]);
+        if (upto != null) left -= d;
+      }
+      lctx.stroke();
+    }
+
+    function box(x, y, w, h, fill, text, textColor) {
+      lctx.fillStyle = fill;
+      lctx.fillRect(x, y, w, h);
+      lctx.strokeStyle = 'rgba(0,0,0,.45)'; lctx.lineWidth = 2;
+      lctx.strokeRect(x, y, w, h);
+      lctx.fillStyle = textColor;
+      lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
+      let size = 13;
+      if (text.length > 4) size = 11;
+      if (text.length > 6) size = 9;
+      lctx.font = `bold ${size}px ${getComputedStyle(document.body).fontFamily}`;
+      lctx.fillText(text.length > 8 ? text.slice(0, 7) + '…' : text, x + w / 2, y + h / 2 + 1);
+    }
+
+    function ladderDraw() {
+      const css = getComputedStyle(document.documentElement);
+      const line = css.getPropertyValue('--line').trim() || '#6a5c46';
+      const gold = css.getPropertyValue('--gold').trim() || '#dcbb4c';
+      const paper = css.getPropertyValue('--paper-in').trim() || '#100d09';
+
+      lctx.clearRect(0, 0, L.w, L.h);
+      lctx.fillStyle = paper; lctx.fillRect(0, 0, L.w, L.h);
+
+      // 세로줄
+      lctx.strokeStyle = line; lctx.lineWidth = 3; lctx.lineCap = 'round';
+      for (let c = 0; c < L.n; c++) {
+        lctx.beginPath(); lctx.moveTo(colX(c), L.y0); lctx.lineTo(colX(c), botY()); lctx.stroke();
+      }
+      // 가로줄
+      for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.n - 1; c++) {
+        if (!L.rungs[r][c]) continue;
+        lctx.beginPath(); lctx.moveTo(colX(c), rungY(r)); lctx.lineTo(colX(c + 1), rungY(r)); lctx.stroke();
+      }
+      // 이미 탄 길
+      L.traced.forEach((t, c) => strokePath(t.path, null, hue(c, L.n), 5));
+      if (L.partial) strokePath(L.partial.path, L.partial.upto, hue(L.partial.c, L.n), 5);
+
+      // 위 이름 · 아래 결과
+      const bw = Math.min(L.gap - 6, 88), bh = 34;
+      for (let c = 0; c < L.n; c++) {
+        box(colX(c) - bw / 2, L.y0 - bh - 8, bw, bh, hue(c, L.n), L.names[c], '#100d09');
+        const shown = L.revealed.has(c);
+        const win = shown && !/^꽝$/.test(L.results[c]);
+        box(colX(c) - bw / 2, botY() + 8, bw, bh,
+            shown ? (win ? gold : '#332c22') : '#1c1813',
+            shown ? L.results[c] : '?',
+            shown ? (win ? '#100d09' : '#c3b492') : '#8d7c5e');
+      }
+    }
+
+    function ladderTableAdd(c, end) {
+      const tb = $('#ladder-table');
+      tb.hidden = false;
+      const tr = document.createElement('tr');
+      const win = !/^꽝$/.test(L.results[end]);
+      tr.innerHTML = `<td><span class="dot" style="background:${hue(c, L.n)}"></span>${L.names[c]}</td>` +
+                     `<td class="${win ? 'res' : ''}">${L.results[end]}</td>`;
+      tb.querySelector('tbody').appendChild(tr);
+    }
+
+    function ladderFinish(c, r) {
+      L.traced.set(c, r);
+      L.revealed.add(r.end);
+      $$('#ladder-who .chip')[c].classList.add('done');
+      ladderTableAdd(c, r.end);
+    }
+
+    function ladderEnqueue(c) {
+      if (L.traced.has(c) || L.queue.includes(c) || (L.partial && L.partial.c === c)) return;
+      L.queue.push(c);
+      ladderRun();
+    }
+
+    function ladderRun() {
+      if (L.running || !L.queue.length) return;
+      const c = L.queue.shift();
+      const r = ladderPath(c);
+      const len = pathLen(r.path);
+      const dur = Math.max(500, Math.min(2200, len * 1.1));
+      const start = performance.now();
+      L.running = true;
+      (function frame(t) {
+        const p = Math.min(1, (t - start) / dur);
+        L.partial = { c, path: r.path, upto: len * p };
+        ladderDraw();
+        if (p < 1) { requestAnimationFrame(frame); return; }
+        L.partial = null;
+        ladderFinish(c, r);
+        ladderDraw();
+        L.running = false;
+        setTimeout(ladderRun, 120);
+      })(start);
+    }
+
+    $('#ladder-make').addEventListener('click', ladderMake);
+    $('#ladder-again').addEventListener('click', ladderMake);
+    $('#ladder-all').addEventListener('click', () => { for (let c = 0; c < L.n; c++) ladderEnqueue(c); });
+    $('#ladder-reveal').addEventListener('click', () => {
+      L.queue = [];
+      for (let c = 0; c < L.n; c++) if (!L.traced.has(c) && !(L.partial && L.partial.c === c)) ladderFinish(c, ladderPath(c));
+      ladderDraw();
+    });
+
+    // 캔버스 위쪽 이름 상자를 눌러도 탑니다
+    lc.addEventListener('click', (e) => {
+      const rect = lc.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (y > L.y0) return;
+      const c = Math.round((x - L.pad) / L.gap);
+      if (c >= 0 && c < L.n && Math.abs(x - colX(c)) < L.gap / 2) ladderEnqueue(c);
+    });
+
+    window.addEventListener('resize', () => { if (L.n) { ladderLayout(); ladderDraw(); } });
+
+    /* ==========================================================
+       핀볼 — matter.js 로 구슬을 떨어뜨립니다
+       ========================================================== */
+    const W = 480, H = 2200, GOAL = 1980, R = 9;   // 코스 폭·높이·결승선·구슬 반지름
+    const P = {
+      engine: null, marbles: [], statics: [], spinners: [], gate: null,
+      finished: [], winners: [], state: 'idle', winMode: 'first', fast: false,
+      cam: { x: W / 2, y: 200, z: 1 }, minY: -60, last: 0, built: false, raf: 0,
+    };
+    const pc = $('#pin-canvas');
+    const pctx = pc.getContext('2d');
+    const haveMatter = typeof Matter !== 'undefined';
+
+    function pinCanvasSize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = pc.clientWidth, h = pc.clientHeight;
+      if (!w || !h) return;
+      if (pc.width !== Math.round(w * dpr) || pc.height !== Math.round(h * dpr)) {
+        pc.width = Math.round(w * dpr); pc.height = Math.round(h * dpr);
+      }
+    }
+
+    /* 두 점 사이를 잇는 판 */
+    function seg(x1, y1, x2, y2, t, opt = {}) {
+      const b = Matter.Bodies.rectangle((x1 + x2) / 2, (y1 + y2) / 2, Math.hypot(x2 - x1, y2 - y1), t,
+        Object.assign({ isStatic: true, angle: Math.atan2(y2 - y1, x2 - x1), friction: .02 }, opt));
+      b.plugin = { kind: 'wall' };
+      return b;
+    }
+
+    function pinBuild() {
+      if (!haveMatter) return;
+      const { Engine, Bodies, Body, Composite } = Matter;
+      if (P.engine) Engine.clear(P.engine);
+      const engine = Engine.create({ positionIterations: 8, velocityIterations: 6 });
+      engine.gravity.y = 1;
+      P.engine = engine;
+      P.statics = []; P.spinners = []; P.marbles = []; P.finished = []; P.winners = [];
+      P.state = 'idle'; P.built = true;
+
+      const add = (b) => { P.statics.push(b); return b; };
+
+      // 바깥 벽·바닥
+      add(Bodies.rectangle(-10, H / 2 - 300, 20, H + 800, { isStatic: true })).plugin = { kind: 'wall' };
+      add(Bodies.rectangle(W + 10, H / 2 - 300, 20, H + 800, { isStatic: true })).plugin = { kind: 'wall' };
+      add(Bodies.rectangle(W / 2, H + 10, W + 40, 20, { isStatic: true })).plugin = { kind: 'wall' };
+
+      // 출발 문 — 시작하면 치웁니다
+      P.gate = add(Bodies.rectangle(W / 2, 176, W, 12, { isStatic: true }));
+      P.gate.plugin = { kind: 'gate' };
+
+      // 깔때기
+      add(seg(0, 200, 170, 330, 14));
+      add(seg(W, 200, W - 170, 330, 14));
+
+      // 못 밭 1
+      for (let r = 0; r < 7; r++) {
+        const y = 400 + r * 48, off = r % 2 ? 30 : 0;
+        for (let x = 40 + off; x < W - 20; x += 60) add(Bodies.circle(x, y, 7, { isStatic: true, restitution: .4 })).plugin = { kind: 'peg' };
+      }
+
+      // 바람개비 — 방향은 판마다 무작위
+      const spin = (x, y, len, av) => {
+        const b = Bodies.rectangle(x, y, len, 12, { density: 50, inertia: Infinity, frictionAir: 0, friction: .05 });
+        b.plugin = { kind: 'spin', ax: x, ay: y, av };
+        P.spinners.push(b);
+        return b;
+      };
+      const s1 = Math.random() < .5 ? 1 : -1;
+      spin(130, 800, 150, .05 * s1);
+      spin(350, 800, 150, -.05 * s1);
+      spin(240, 935, 200, .06 * -s1);
+
+      // 지그재그 미끄럼틀
+      add(seg(0, 1030, 330, 1110, 14));
+      add(seg(W, 1190, 150, 1270, 14));
+      add(seg(0, 1350, 330, 1430, 14));
+
+      // 범퍼
+      [[120, 1540, 20], [360, 1540, 20], [240, 1640, 22], [80, 1740, 18], [400, 1740, 18]].forEach(([x, y, r]) =>
+        add(Bodies.circle(x, y, r, { isStatic: true, restitution: 1.3 })).plugin = { kind: 'bumper' });
+
+      // 못 밭 2
+      for (let r = 0; r < 3; r++) {
+        const y = 1800 + r * 50, off = r % 2 ? 25 : 0;
+        for (let x = 40 + off; x < W - 20; x += 50) add(Bodies.circle(x, y, 6, { isStatic: true, restitution: .4 })).plugin = { kind: 'peg' };
+      }
+
+      // 구슬 — 출발칸에 격자로, 자리는 섞어서
+      const names = parseNames();
+      const n = names.length;
+      const cols = Math.min(16, Math.max(4, Math.ceil(Math.sqrt(n * 1.8))));
+      const sp = R * 2 + 6;
+      const x0 = W / 2 - (cols - 1) * sp / 2;
+      const slots = shuffle(names.map((_, i) => i));
+      names.forEach((name, i) => {
+        const k = slots[i];
+        const b = Bodies.circle(x0 + (k % cols) * sp, 150 - Math.floor(k / cols) * sp, R,
+          { restitution: .5, friction: .02, frictionAir: .004, density: .002 });
+        b.plugin = { kind: 'marble', name, color: hue(i, n), done: false, still: 0 };
+        P.marbles.push(b);
+      });
+      P.minY = Math.min(-60, 150 - Math.ceil(n / cols) * sp - 80);
+
+      Composite.add(engine.world, [...P.statics, ...P.spinners, ...P.marbles]);
+
+      P.cam = { x: W / 2, y: 120, z: pinBaseZoom() };
+      pinResultsRender();
+      $('#pin-banner').classList.remove('on');
+      $('#pin-start').disabled = n === 0;
+    }
+
+    function pinBaseZoom() { return (pc.clientWidth || 360) / (W + 30); }
+
+    function pinStart() {
+      if (!haveMatter) { toast('물리 엔진을 불러오지 못했습니다. 인터넷 연결을 확인해주세요'); return; }
+      if (!parseNames().length) { toast('참가자를 먼저 적어주세요'); namesEl.focus(); return; }
+      if (P.state !== 'idle') pinBuild();
+      P.winMode = $('#pin-mode .on').dataset.win;
+      P.count = Math.max(1, Math.min(99, +$('#pin-count').value || 1));
+      Matter.Composite.remove(P.engine.world, P.gate);
+      P.state = 'running';
+      $('#pin-banner').classList.remove('on');
+      $('.pin-stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function unfinished() { return P.marbles.filter(m => !m.plugin.done); }
+    function leader() {
+      let best = null;
+      unfinished().forEach(m => { if (!best || m.position.y > best.position.y) best = m; });
+      return best;
+    }
+
+    /* 결정적인 순간인가 — 이 구슬이 들어오면 당첨/탈락이 갈리는 때 */
+    function decisive() {
+      if (P.state !== 'running') return false;
+      if (P.winMode === 'first') return true;
+      return unfinished().length === P.count + 1;
+    }
+
+    function timeScale() {
+      if (!decisive()) return 1;
+      const t = leader();
+      if (!t) return 1;
+      const d = GOAL - t.position.y;
+      return d < 260 ? Math.max(.18, d / 260) : 1;
+    }
+
+    function pinStep(dt) {
+      const { Engine, Body } = Matter;
+      // 바람개비는 제자리에서 돌기만 하게 붙들어 둡니다
+      P.spinners.forEach(s => {
+        Body.setPosition(s, { x: s.plugin.ax, y: s.plugin.ay });
+        Body.setVelocity(s, { x: 0, y: 0 });
+        Body.setAngularVelocity(s, s.plugin.av);
+      });
+      Engine.update(P.engine, dt);
+
+      const n = P.marbles.length;
+      unfinished().forEach(m => {
+        // 너무 빠르면 얇은 판을 뚫으니 속도를 누릅니다
+        if (m.speed > 15) Body.setVelocity(m, { x: m.velocity.x * 15 / m.speed, y: m.velocity.y * 15 / m.speed });
+        // 오래 멈춰 있으면 살짝 튕겨 줍니다
+        m.plugin.still = m.speed < .15 ? m.plugin.still + dt : 0;
+        if (m.plugin.still > 2200) {
+          Body.setVelocity(m, { x: (Math.random() - .5) * 8, y: -5 });
+          m.plugin.still = 0;
+        }
+        if (m.position.y > GOAL) {
+          m.plugin.done = true;
+          P.finished.push(m);
+          pinResultsRender();
+        }
+      });
+
+      if (P.state !== 'running') return;   // 끝난 뒤에도 남은 구슬은 굴러오지만 당첨은 다시 정하지 않습니다
+      const left = unfinished().length;
+      if (P.winMode === 'first' && P.finished.length >= P.count) {
+        P.winners = P.finished.slice(0, P.count);
+        pinEnd();
+      } else if (P.winMode === 'last' && left <= P.count) {
+        P.winners = unfinished();
+        P.winners.forEach(m => { m.plugin.done = true; m.plugin.survivor = true; P.finished.push(m); });
+        pinEnd();
+      } else if (left === 0) {
+        P.winners = P.finished.slice(-P.count);
+        pinEnd();
+      }
+    }
+
+    function pinEnd() {
+      P.state = 'done';
+      P.fast = false;
+      $('#pin-fast').classList.remove('on');
+      $('#pin-fast').setAttribute('aria-pressed', 'false');
+      pinResultsRender();
+      const banner = $('#pin-banner');
+      banner.textContent = '🎉 당첨 — ' + P.winners.map(m => m.plugin.name).join(', ');
+      banner.classList.add('on');
+    }
+
+    function pinResultsRender() {
+      const ol = $('#pin-results');
+      ol.innerHTML = '';
+      if (!P.finished.length) { ol.innerHTML = '<li class="empty">아직 아무도 안 들어왔어요</li>'; return; }
+      P.finished.forEach((m, i) => {
+        const li = document.createElement('li');
+        if (P.winners.includes(m)) li.className = 'win';
+        li.innerHTML = `<span class="rank">${m.plugin.survivor ? '남음' : (i + 1) + '등'}</span>` +
+                       `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>`;
+        ol.appendChild(li);
+      });
+      if (P.state === 'running') ol.scrollTop = ol.scrollHeight;
+    }
+
+    function pinCamera() {
+      const cw = pc.clientWidth, ch = pc.clientHeight;
+      const base = pinBaseZoom();
+      const t = leader() || P.marbles[0];
+      let zt = base, tx = W / 2, ty = P.cam.y;
+      if (t) {
+        tx = t.position.x; ty = t.position.y + (P.state === 'running' ? 120 : 0);
+        const d = GOAL - t.position.y;
+        if (decisive() && d < 260 && d > -40) zt = Math.max(base, Math.min(2.2, base * 2));
+        if (P.state === 'done') { zt = base; ty = GOAL + 60; }
+      }
+      if (P.state === 'idle') { ty = 120; tx = W / 2; }
+
+      const k = P.state === 'idle' ? 1 : .08;
+      P.cam.z += (zt - P.cam.z) * k;
+      const halfW = cw / 2 / P.cam.z, halfH = ch / 2 / P.cam.z;
+      tx = halfW * 2 >= W ? W / 2 : Math.max(halfW, Math.min(W - halfW, tx));
+      ty = Math.max(P.minY + halfH, Math.min(H - halfH, ty));
+      P.cam.x += (tx - P.cam.x) * k;
+      P.cam.y += (ty - P.cam.y) * k;
+    }
+
+    function pinRender() {
+      pinCanvasSize();
+      const dpr = pc.width / pc.clientWidth;
+      const cw = pc.clientWidth, ch = pc.clientHeight;
+      const ctx = pctx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#100d09';
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.translate(cw / 2, ch / 2);
+      ctx.scale(P.cam.z, P.cam.z);
+      ctx.translate(-P.cam.x, -P.cam.y);
+
+      // 코스 바탕
+      ctx.fillStyle = '#17130e';
+      ctx.fillRect(0, P.minY - 200, W, H - P.minY + 200);
+
+      // 결승선
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = '#dcbb4c'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, GOAL); ctx.lineTo(W, GOAL); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(220,187,76,.7)';
+      ctx.font = 'bold 22px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('결승선', W / 2, GOAL - 8);
+
+      // 고정물
+      const colors = { wall: '#6a5c46', gate: '#dcbb4c', peg: '#9b8a6a', bumper: '#e08163', spin: '#dcbb4c' };
+      const drawBody = (b) => {
+        ctx.fillStyle = colors[b.plugin.kind] || '#6a5c46';
+        if (b.circleRadius) {
+          ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius, 0, Math.PI * 2); ctx.fill();
+          if (b.plugin.kind === 'bumper') {
+            ctx.strokeStyle = '#f6edd8'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius - 5, 0, Math.PI * 2); ctx.stroke();
+          }
+          return;
+        }
+        const v = b.vertices;
+        ctx.beginPath(); ctx.moveTo(v[0].x, v[0].y);
+        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x, v[i].y);
+        ctx.closePath(); ctx.fill();
+      };
+      P.statics.forEach(b => { if (b !== P.gate || P.state === 'idle') drawBody(b); });
+      P.spinners.forEach(b => {
+        drawBody(b);
+        ctx.fillStyle = '#100d09';
+        ctx.beginPath(); ctx.arc(b.plugin.ax, b.plugin.ay, 4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 구슬 — 뒤에 있는(위쪽) 것부터
+      const fontPx = Math.max(9, 12 / P.cam.z);
+      ctx.font = `bold ${fontPx}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      const ms = P.marbles.slice().sort((a, b) => a.position.y - b.position.y);
+      ms.forEach(m => {
+        const { x, y } = m.position;
+        ctx.globalAlpha = m.plugin.done && !m.plugin.survivor ? .45 : 1;
+        ctx.fillStyle = m.plugin.color;
+        ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.45)';
+        ctx.beginPath(); ctx.arc(x - R * .3, y - R * .35, R * .3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke();
+        if (!m.plugin.done || m.plugin.survivor) {
+          ctx.lineWidth = Math.max(2, 3 / P.cam.z);
+          ctx.strokeStyle = 'rgba(0,0,0,.85)';
+          ctx.strokeText(m.plugin.name, x, y - R - 2);
+          ctx.fillStyle = '#f6edd8';
+          ctx.fillText(m.plugin.name, x, y - R - 2);
+        }
+        ctx.globalAlpha = 1;
+      });
+
+      // 화면 고정 표시
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (P.state === 'running') {
+        const ts = timeScale();
+        const hud = `${P.finished.length} / ${P.marbles.length} 도착` + (ts < 1 ? '  ·  슬로우' : '') + (P.fast ? '  ·  ⏩' : '');
+        ctx.font = 'bold 12px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+        ctx.fillStyle = 'rgba(16,13,9,.7)';
+        ctx.fillRect(6, ch - 28, ctx.measureText(hud).width + 14, 22);
+        ctx.fillStyle = 'rgba(246,237,216,.85)';
+        ctx.fillText(hud, 13, ch - 10);
+        // 진행 막대 — 선두가 어디쯤인지
+        const t = leader();
+        if (t) {
+          const p = Math.max(0, Math.min(1, (t.position.y - P.minY) / (GOAL - P.minY)));
+          ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cw - 14, 10, 4, ch - 20);
+          ctx.fillStyle = '#dcbb4c'; ctx.fillRect(cw - 14, 10, 4, (ch - 20) * p);
+        }
+      } else if (P.state === 'idle' && !P.marbles.length) {
+        ctx.font = '15px ' + getComputedStyle(document.body).fontFamily;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#8d7c5e';
+        ctx.fillText(haveMatter ? '위에 참가자를 적으면 구슬이 나타납니다' : '물리 엔진을 불러오지 못했습니다', cw / 2, ch / 2);
+      }
+    }
+
+    function pinLoop(t) {
+      P.raf = requestAnimationFrame(pinLoop);
+      if ($('#mode-pinball').hidden) return;
+      const dtReal = Math.min(50, t - (P.last || t));
+      P.last = t;
+      if (P.state === 'running') {
+        let sim = dtReal * timeScale() * (P.fast ? 3 : 1);
+        let guard = 0;
+        while (sim > 0 && guard++ < 12) {
+          const d = Math.min(1000 / 60, sim);
+          pinStep(d);
+          sim -= d;
+          if (P.state !== 'running') break;
+        }
+      } else if (P.state === 'done') {
+        pinStep(Math.min(1000 / 60, dtReal));   // 남은 구슬은 그대로 굴러 내려옵니다
+      }
+      if (P.built) { pinCamera(); pinRender(); }
+    }
+
+    function pinShown() {
+      pinCanvasSize();
+      if (!P.built) pinBuild();
+      if (!P.raf) P.raf = requestAnimationFrame(pinLoop);
+    }
+
+    let pinNamesTimer = 0;
+    function pinNamesChanged() {
+      if (P.state === 'running') return;
+      clearTimeout(pinNamesTimer);
+      pinNamesTimer = setTimeout(() => { if (P.built) pinBuild(); }, 400);
+    }
+
+    $('#pin-start').addEventListener('click', pinStart);
+    $('#pin-reset').addEventListener('click', () => { pinBuild(); });
+    $('#pin-fast').addEventListener('click', (e) => {
+      P.fast = !P.fast;
+      e.currentTarget.classList.toggle('on', P.fast);
+      e.currentTarget.setAttribute('aria-pressed', P.fast);
+    });
+    $$('#pin-mode button').forEach(b => b.addEventListener('click', () => {
+      $$('#pin-mode button').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    window.addEventListener('resize', pinCanvasSize);
+
+    /* 시작 탭 복원 */
+    showTab(store.get('game.tab', 'ladder') === 'pinball' ? 'pinball' : 'ladder');
+  })();
+  </script>
+</body>
+</html>
