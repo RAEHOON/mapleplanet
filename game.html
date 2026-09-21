@@ -964,6 +964,17 @@
       Engine.update(P.engine, dt);
 
       let changed = false;
+      P.marbles.forEach(m => {
+        // 양옆 관에 빠지면 코스 중간으로 되돌아갑니다 — 이미 당첨이 정해진 구슬도 마찬가지 (관에 눌러앉지 않게)
+        if (m.position.y > 2995 && m.position.y < 3012 && (m.position.x < 168 || m.position.x > 312)) {
+          const left = m.position.x < W / 2;
+          Body.setPosition(m, { x: WARP_IN[left ? 0 : 1].x, y: WARP_IN[left ? 0 : 1].y });
+          Body.setVelocity(m, { x: 0, y: 0 });
+          m.plugin.warp = performance.now();
+          m.plugin.warps = (m.plugin.warps || 0) + 1;
+          if (!m.plugin.done) changed = true;
+        }
+      });
       unfinished().forEach(m => {
         // 너무 빠르면 얇은 판을 뚫으니 속도를 누릅니다
         if (m.speed > 15) Body.setVelocity(m, { x: m.velocity.x * 15 / m.speed, y: m.velocity.y * 15 / m.speed });
@@ -972,15 +983,6 @@
         if (m.plugin.still > 2200) {
           Body.setVelocity(m, { x: (Math.random() - .5) * 8, y: -5 });
           m.plugin.still = 0;
-        }
-        // 양옆 관에 빠지면 코스 중간으로 되돌아갑니다
-        if (m.position.y > 2995 && (m.position.x < 168 || m.position.x > 312)) {
-          const left = m.position.x < W / 2;
-          Body.setPosition(m, { x: WARP_IN[left ? 0 : 1].x, y: WARP_IN[left ? 0 : 1].y });
-          Body.setVelocity(m, { x: 0, y: 0 });
-          m.plugin.warp = performance.now();
-          m.plugin.warps = (m.plugin.warps || 0) + 1;
-          changed = true;
         }
         if (m.position.y > GOAL) {
           m.plugin.done = true;
