@@ -860,13 +860,15 @@
       const arcPt = (deg) => [DX + DR * Math.cos(deg * Math.PI / 180), DY + DR * Math.sin(deg * Math.PI / 180)];
       add(seg(0, 2220, ...arcPt(-110), 14));
       add(seg(W, 2220, ...arcPt(-70), 14));
-      const arc = (from, to) => { for (let a = from; a < to; a += 10) add(seg(...arcPt(a), ...arcPt(a + 10), 12)); };
+      //    벽 조각은 서로 조금씩 겹치게 — 이음매 틈으로 구슬이 새지 않게
+      const arc = (from, to) => { for (let a = from; a < to; a += 10) add(seg(...arcPt(a), ...arcPt(a + 11.5), 16)); };
       arc(-70, 78);      // 오른쪽 벽 — 위 입구(-110~-70)와 아래 출구(78~102) 사이
       arc(102, 250);     // 왼쪽 벽
       const blades = [];
       for (let i = 0; i < 6; i++) {
         const a = i * Math.PI / 3;
-        blades.push(Bodies.rectangle(DX + Math.cos(a) * 56, DY + Math.sin(a) * 56, 112, 8, { angle: a }));
+        // 날 끝과 벽 사이는 12px — 구슬(18)은 못 빠져나가지만 날이 벽에 구슬을 짓누르지는 않습니다
+        blades.push(Bodies.rectangle(DX + Math.cos(a) * 50, DY + Math.sin(a) * 50, 100, 8, { angle: a }));
       }
       blades.push(Bodies.circle(DX, DY, 14));
       const drum = Body.create({ parts: blades, density: 50, frictionAir: 0, friction: .3 });
@@ -877,17 +879,24 @@
       const [exL] = [arcPt(102)], [exR] = [arcPt(78)];
       add(seg(exL[0], exL[1], 200, 2720, 12));
       add(seg(exR[0], exR[1], 280, 2720, 12));
-      add(seg(200, 2720, 120, 2780, 12));
-      add(seg(280, 2720, 360, 2780, 12));
-      add(seg(120, 2780, 120, 3016, 12));
-      add(seg(360, 2780, 360, 3016, 12));
-      bar(240, 2850, 120, .1 * -s1);
+      //   방 천장은 평평하게 — 비탈이면 구슬이 벽 쪽으로 굴러가 그대로 옆 관에 빠집니다
+      add(seg(200, 2720, 120, 2720, 12));
+      add(seg(280, 2720, 360, 2720, 12));
+      add(seg(120, 2720, 120, 3016, 12));
+      add(seg(360, 2720, 360, 3016, 12));
+      //   벽을 타고 내려오는 구슬은 작은 턱이 가운데로 튕겨 냅니다
+      add(seg(126, 2888, 138, 2899, 8));
+      add(seg(354, 2888, 342, 2899, 8));
+      bar(240, 2820, 90, .07 * -s1);
       // 바닥은 세 갈래 — 가운데만 결승선, 양옆은 막힌 관이라 들어가면 코스 중간으로 되돌아갑니다
-      //   판 두께를 빼고 양옆 44px · 가운데 72px 가 비어 있습니다 (구슬 지름 18)
-      add(seg(175, 2990, 187, 2925, 10)); add(seg(187, 2925, 199, 2990, 10));
-      add(seg(281, 2990, 293, 2925, 10)); add(seg(293, 2925, 305, 2990, 10));
-      add(seg(175, 2990, 175, 3016, 10)); add(seg(305, 2990, 305, 3016, 10));
-      wall(147, 3016, 66, 12); wall(333, 3016, 66, 12);
+      //   양옆 관은 벽에 붙은 26px 뿐이고, 가르는 턱은 바깥쪽이 거의 수직·안쪽이 긴 비탈이라
+      //   턱에 떨어지면 가운데로 굴러갑니다. 대략 다섯에 하나쯤 되돌아갑니다.
+      add(seg(157, 2990, 160, 2940, 10)); add(seg(160, 2940, 196, 2990, 10));
+      add(seg(323, 2990, 320, 2940, 10)); add(seg(320, 2940, 284, 2990, 10));
+      add(seg(157, 2990, 157, 3016, 10)); add(seg(323, 2990, 323, 3016, 10));
+      //   관 바닥은 바깥 벽까지 이어서 결승 칸을 위쪽과 완전히 갈라 놓습니다 —
+      //   더미에서 튕겨 오른 구슬이 방 바깥으로 돌아 올라오지 못하게
+      wall(81, 3016, 162, 12); wall(399, 3016, 162, 12);
 
       // 구슬 — 출발칸에 격자로, 자리는 섞어서
       const names = parseNames();
@@ -971,23 +980,34 @@
 
       let changed = false;
       P.marbles.forEach(m => {
-        // 양옆 관에 빠지면 코스 중간으로 되돌아갑니다 — 이미 당첨이 정해진 구슬도 마찬가지 (관에 눌러앉지 않게)
-        if (m.position.y > 2995 && m.position.y < 3012 && (m.position.x < 168 || m.position.x > 312)) {
-          const left = m.position.x < W / 2;
+        const { x, y } = m.position;
+        // 너무 빠르면 얇은 판을 뚫으니 속도를 누릅니다 — 들어온 구슬도 마찬가지. 물레방아 안에서는 더 세게.
+        const cap = Math.hypot(x - 240, y - 2520) < 126 ? 8 : 15;
+        if (m.speed > cap) Body.setVelocity(m, { x: m.velocity.x * cap / m.speed, y: m.velocity.y * cap / m.speed });
+        // 그래도 코스 밖으로 튕겨 나갔다면 제자리 높이에서 안쪽으로 되돌립니다
+        if (x < 0 || x > W || y > H) {
+          Body.setPosition(m, { x: Math.max(20, Math.min(W - 20, x)), y: Math.min(y, H - 40) });
+          Body.setVelocity(m, { x: 0, y: 0 });
+        }
+        // 양옆 관에 빠지면 코스 중간으로 되돌아갑니다 (관 안쪽일 때만)
+        if (!m.plugin.done && y > 2995 && y < 3012 && ((x > 120 && x < 152) || (x > 328 && x < 360))) {
+          const left = x < W / 2;
           Body.setPosition(m, { x: WARP_IN[left ? 0 : 1].x, y: WARP_IN[left ? 0 : 1].y });
           Body.setVelocity(m, { x: 0, y: 0 });
           m.plugin.warp = performance.now();
           m.plugin.warps = (m.plugin.warps || 0) + 1;
-          if (!m.plugin.done) changed = true;
+          changed = true;
+        }
+        // 물레방아 벽을 뚫고 밖으로 새면 깔때기 위로 되돌려 놓습니다
+        if (!m.plugin.done && y > 2420 && y < 3016 &&
+            Math.hypot(x - 240, y - 2520) > 122 &&
+            !(y > 2600 && x >= (y < 2720 ? 195 : 120) && x <= (y < 2720 ? 285 : 360))) {
+          Body.setPosition(m, { x: 240 + (Math.random() - .5) * 60, y: 2300 });
+          Body.setVelocity(m, { x: 0, y: 0 });
+          m.plugin.warp = performance.now();
         }
       });
-      // "남음"으로 당첨된 구슬도 결승선을 넘으면 그때부터 등수로 적습니다
-      P.marbles.forEach(m => {
-        if (m.plugin.survivor && m.position.y > GOAL) { m.plugin.survivor = false; changed = true; }
-      });
       unfinished().forEach(m => {
-        // 너무 빠르면 얇은 판을 뚫으니 속도를 누릅니다
-        if (m.speed > 15) Body.setVelocity(m, { x: m.velocity.x * 15 / m.speed, y: m.velocity.y * 15 / m.speed });
         // 오래 멈춰 있으면 살짝 튕겨 줍니다
         m.plugin.still = m.speed < .15 ? m.plugin.still + dt : 0;
         if (m.plugin.still > 2200) {
@@ -998,6 +1018,8 @@
           m.plugin.done = true;
           P.finished.push(m);
           changed = true;
+          // 들어온 구슬은 얌전히 쌓이게 — 더미에서 다시 튀어 오르지 않도록
+          m.restitution = 0; m.frictionAir = .05;
         }
       });
 
@@ -1006,13 +1028,11 @@
       if (P.winMode === 'first' && P.finished.length >= P.count) {
         P.winners = P.finished.slice(0, P.count);
         pinEnd();
-      } else if (P.winMode === 'last' && left <= P.count) {
-        P.winners = unfinished();
-        P.winners.forEach(m => { m.plugin.done = true; m.plugin.survivor = true; P.finished.push(m); });
-        pinEnd();
-      } else if (left === 0) {
-        P.winners = P.finished.slice(-P.count);
-        pinEnd();
+      } else if (P.winMode === 'last') {
+        // 남은 사람이 당첨 인원까지 줄면 그들이 당첨 — 하지만 결승선까지 다 들어와야 끝납니다
+        if (left <= P.count && !P.winners.length) { P.winners = unfinished(); changed = true; }
+        if (left === 0) pinEnd();
+        else if (changed) pinSideRender();
       } else if (changed) pinSideRender();
     }
 
@@ -1039,8 +1059,8 @@
       P.finished.forEach((m, i) => {
         const li = document.createElement('li');
         if (P.winners.includes(m)) li.className = 'win';
-        const prize = m.plugin.survivor ? '' : (P.prizes[i] || '');
-        li.innerHTML = `<span class="rank">${m.plugin.survivor ? '남음' : (i + 1) + '등'}</span>` +
+        const prize = P.prizes[i] || '';
+        li.innerHTML = `<span class="rank">${i + 1}등</span>` +
                        `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>` +
                        (prize ? `<span class="prize" title="${prize}">${prize}</span>` : '');
         ol.appendChild(li);
@@ -1051,6 +1071,7 @@
       ul.innerHTML = '';
       left.forEach(m => {
         const li = document.createElement('li');
+        if (P.winners.includes(m)) li.className = 'win';   // 남은 쪽 당첨 — 아직 굴러오는 중
         li.innerHTML = `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>` +
                        (m.plugin.warps ? `<span class="warp">↩${m.plugin.warps}</span>` : '');
         li.dataset.id = m.id;
@@ -1185,7 +1206,7 @@
 
       // 되돌아가는 관 — 양옆 출구에서 바깥을 타고 올라가 코스 중간에 내려놓습니다
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      [[147, 22, WARP_IN[0]], [333, W - 22, WARP_IN[1]]].forEach(([ex, side, dst]) => {
+      [[138, 22, WARP_IN[0]], [342, W - 22, WARP_IN[1]]].forEach(([ex, side, dst]) => {
         ctx.beginPath();
         ctx.moveTo(ex, 3000); ctx.lineTo(ex, 3050); ctx.lineTo(side, 3050); ctx.lineTo(side, dst.y - 30); ctx.lineTo(dst.x, dst.y - 30);
         ctx.strokeStyle = 'rgba(185,160,220,.22)'; ctx.lineWidth = 22; ctx.stroke();
@@ -1203,7 +1224,7 @@
       ctx.fillText('결승', 240, 2975);
       ctx.fillStyle = 'rgba(185,160,220,.6)';
       ctx.font = 'bold 11px ' + FONT();
-      ctx.fillText('되돌아감', 147, 3036); ctx.fillText('되돌아감', 333, 3036);
+      ctx.fillText('되돌아감', 138, 3036); ctx.fillText('되돌아감', 342, 3036);
 
       // 막 되돌아온 구슬 — 퍼지는 고리
       const now = performance.now();
