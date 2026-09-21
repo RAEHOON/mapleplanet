@@ -225,13 +225,23 @@
     /* ============================================================
        핀볼
        ============================================================ */
-    .pin-stage { display: grid; grid-template-columns: 1fr 220px; gap: 14px; }
-    .pin-canvas-wrap { position: relative; background: var(--paper-in); border: 2px solid var(--line); }
+    .pin-stage { position: relative; background: var(--paper-in); border: 2px solid var(--line); }
     #pin-canvas { display: block; width: 100%; height: clamp(360px, 70vh, 660px); }
+
+    /* 떨어뜨리면 화면을 위아래로 꽉 채웁니다 */
+    body.pin-play { overflow: hidden; }
+    body.pin-play .pin-stage { position: fixed; inset: 0; z-index: 800; border: 0; }
+    body.pin-play #pin-canvas { height: 100vh; height: 100dvh; }
+
+    /* 화면 위 작은 조작 버튼 — 왼쪽 위 */
+    .pin-ctl { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; }
+    .pin-ctl .btn { min-height: 38px; padding: 6px 11px; font-size: .9rem; }
+    #pin-close { display: none; }
+    body.pin-play #pin-close { display: inline-block; }
 
     #pin-banner {
       position: absolute;
-      left: 50%; top: 14px;
+      left: 50%; bottom: 46px;
       transform: translateX(-50%);
       max-width: 92%;
       padding: 10px 18px;
@@ -246,28 +256,36 @@
       display: none;
     }
     #pin-banner.on { display: block; animation: pop .35s ease-out; }
-    @keyframes pop { from { opacity: 0; transform: translate(-50%, -12px) scale(.9); } }
+    @keyframes pop { from { opacity: 0; transform: translate(-50%, 12px) scale(.9); } }
 
-    .pin-side { display: flex; flex-direction: column; min-height: 0; }
-    .pin-side h3 { margin: 0 0 8px; font-size: .9rem; color: var(--ink-faint); letter-spacing: .08em; font-weight: normal; }
-    #pin-results {
-      list-style: none; margin: 0; padding: 0;
-      overflow-y: auto;
-      max-height: 620px;
-      border: 2px solid var(--line-soft);
-      background: var(--paper-in);
+    /* 오른쪽 위 — 누가 들어왔고 누가 남았는지 */
+    #pin-side {
+      position: absolute; right: 10px; top: 10px;
+      width: 176px; max-height: calc(100% - 20px);
+      display: flex; flex-direction: column;
+      background: rgba(16,13,9,.82);
+      border: 2px solid var(--line);
+      font-size: .82rem;
+      backdrop-filter: blur(2px);
     }
-    #pin-results li {
-      display: flex; align-items: center; gap: 8px;
+    #pin-side .head {
       padding: 7px 10px;
+      color: var(--gold); font-weight: 800; letter-spacing: .04em;
       border-bottom: 1px solid var(--line-soft);
-      font-size: .92rem;
     }
-    #pin-results li .rank { width: 2.2em; color: var(--ink-faint); font-size: .85rem; }
-    #pin-results li .dot { width: 12px; height: 12px; flex: none; border-radius: 50%; }
-    #pin-results li.win { color: var(--paper-in); background: var(--gold); font-weight: 800; }
-    #pin-results li.win .rank { color: var(--paper-in); }
-    #pin-results .empty { color: var(--ink-faint); padding: 14px 10px; font-size: .88rem; }
+    #pin-side .sub { padding: 6px 10px 3px; color: var(--ink-faint); font-size: .75rem; letter-spacing: .06em; }
+    #pin-side .lists { overflow-y: auto; min-height: 0; }
+    #pin-side ol, #pin-side ul { list-style: none; margin: 0; padding: 0; }
+    #pin-side li { display: flex; align-items: center; gap: 6px; padding: 3px 10px; white-space: nowrap; }
+    #pin-side li span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    #pin-side li .rank { width: 2.6em; flex: none; color: var(--ink-faint); font-size: .75rem; }
+    #pin-side li .dot { width: 9px; height: 9px; flex: none; border-radius: 50%; }
+    #pin-side li.win { color: var(--paper-in); background: var(--gold); font-weight: 800; }
+    #pin-side li.win .rank { color: var(--paper-in); }
+    #pin-side ul li { color: var(--ink-dim); }
+    #pin-side ul li.lead { color: var(--ink); font-weight: 800; }
+    #pin-side li .warp { flex: none; margin-left: auto; color: var(--violet); font-size: .72rem; font-weight: normal; }
+    #pin-side .empty { color: var(--ink-faint); padding: 4px 10px 8px; }
 
     /* ============================================================
        토스트·푸터·좁은 화면
@@ -292,9 +310,10 @@
 
     @media (max-width: 720px) {
       body { padding: 16px 10px 48px; }
-      .pin-stage { grid-template-columns: 1fr; }
       #pin-canvas { height: clamp(320px, 62vh, 560px); }
-      #pin-results { max-height: 220px; }
+      #pin-side { width: 132px; font-size: .74rem; max-height: 55%; }
+      #pin-side li { padding: 2px 8px; gap: 5px; }
+      .pin-ctl .btn { padding: 6px 9px; }
     }
   </style>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -381,21 +400,26 @@
         </div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="pin-start">▶ 떨어뜨리기</button>
-          <button class="btn" id="pin-fast" aria-pressed="false">⏩ 빨리 감기</button>
-          <button class="btn" id="pin-reset">↺ 다시</button>
-          <span class="hint" style="margin:0">결승선 가까이 가면 저절로 느려지며 확대됩니다</span>
+          <span class="hint" style="margin:0">떨어뜨리면 화면이 꽉 차고, 결승선 가까이 가면 저절로 느려지며 확대됩니다</span>
         </div>
       </div>
 
-      <div class="pin-stage">
-        <div class="pin-canvas-wrap">
-          <canvas id="pin-canvas"></canvas>
-          <div id="pin-banner"></div>
+      <div class="pin-stage" id="pin-stage">
+        <canvas id="pin-canvas"></canvas>
+        <div class="pin-ctl">
+          <button class="btn" id="pin-fast" aria-pressed="false" title="빨리 감기">⏩</button>
+          <button class="btn" id="pin-reset" title="다시">↺</button>
+          <button class="btn" id="pin-close" title="닫기">✕</button>
         </div>
-        <aside class="pin-side">
-          <h3>들어온 순서</h3>
-          <ol id="pin-results"><li class="empty">아직 아무도 안 들어왔어요</li></ol>
-        </aside>
+        <div id="pin-side">
+          <div class="head" id="pin-head">도착 0 / 0</div>
+          <div class="lists">
+            <ol id="pin-results"></ol>
+            <div class="sub" id="pin-left-sub">아직 안 들어옴</div>
+            <ul id="pin-left"></ul>
+          </div>
+        </div>
+        <div id="pin-banner"></div>
       </div>
 
     </section>
@@ -732,15 +756,17 @@
     /* ==========================================================
        핀볼 — matter.js 로 구슬을 떨어뜨립니다
        ========================================================== */
-    const W = 480, H = 2200, GOAL = 1980, R = 9;   // 코스 폭·높이·결승선·구슬 반지름
+    const W = 480, H = 3300, GOAL = 3080, R = 9;   // 코스 폭·높이·결승선·구슬 반지름
+    const WARP_IN = [{ x: 60, y: 1940 }, { x: 420, y: 1940 }];   // 되돌아가는 관이 다시 내려놓는 자리
     const P = {
       engine: null, marbles: [], statics: [], spinners: [], gate: null,
-      finished: [], winners: [], state: 'idle', winMode: 'first', fast: false,
+      finished: [], winners: [], state: 'idle', winMode: 'first', count: 1, fast: false,
       cam: { x: W / 2, y: 200, z: 1 }, minY: -60, last: 0, built: false, raf: 0,
     };
     const pc = $('#pin-canvas');
     const pctx = pc.getContext('2d');
     const haveMatter = typeof Matter !== 'undefined';
+    const FONT = () => getComputedStyle(document.body).fontFamily;
 
     function pinCanvasSize() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -759,6 +785,14 @@
       return b;
     }
 
+    /* 제자리에서 도는 것 — 바람개비·물레방아. 매 스텝 자리를 되돌려 놓습니다 */
+    function spinner(body, x, y, av, kind) {
+      Matter.Body.setInertia(body, Infinity);
+      body.plugin = { kind: kind || 'spin', ax: x, ay: y, av };
+      P.spinners.push(body);
+      return body;
+    }
+
     function pinBuild() {
       if (!haveMatter) return;
       const { Engine, Bodies, Body, Composite } = Matter;
@@ -770,52 +804,86 @@
       P.state = 'idle'; P.built = true;
 
       const add = (b) => { P.statics.push(b); return b; };
+      const wall = (x, y, w, h) => { const b = Bodies.rectangle(x, y, w, h, { isStatic: true }); b.plugin = { kind: 'wall' }; return add(b); };
+      const peg = (x, y, r) => { const b = Bodies.circle(x, y, r, { isStatic: true, restitution: .4 }); b.plugin = { kind: 'peg' }; return add(b); };
+      const bumper = (x, y, r) => { const b = Bodies.circle(x, y, r, { isStatic: true, restitution: 1.3 }); b.plugin = { kind: 'bumper' }; return add(b); };
+      const bar = (x, y, len, av) => spinner(Bodies.rectangle(x, y, len, 12, { density: 50, frictionAir: 0, friction: .05 }), x, y, av);
 
       // 바깥 벽·바닥
-      add(Bodies.rectangle(-10, H / 2 - 300, 20, H + 800, { isStatic: true })).plugin = { kind: 'wall' };
-      add(Bodies.rectangle(W + 10, H / 2 - 300, 20, H + 800, { isStatic: true })).plugin = { kind: 'wall' };
-      add(Bodies.rectangle(W / 2, H + 10, W + 40, 20, { isStatic: true })).plugin = { kind: 'wall' };
+      wall(-10, H / 2 - 300, 20, H + 800);
+      wall(W + 10, H / 2 - 300, 20, H + 800);
+      wall(W / 2, H + 10, W + 40, 20);
 
       // 출발 문 — 시작하면 치웁니다
       P.gate = add(Bodies.rectangle(W / 2, 176, W, 12, { isStatic: true }));
       P.gate.plugin = { kind: 'gate' };
 
-      // 깔때기
+      // ① 깔때기 → 못 밭
       add(seg(0, 200, 170, 330, 14));
       add(seg(W, 200, W - 170, 330, 14));
-
-      // 못 밭 1
       for (let r = 0; r < 7; r++) {
         const y = 400 + r * 48, off = r % 2 ? 30 : 0;
-        for (let x = 40 + off; x < W - 20; x += 60) add(Bodies.circle(x, y, 7, { isStatic: true, restitution: .4 })).plugin = { kind: 'peg' };
+        for (let x = 40 + off; x < W - 20; x += 60) peg(x, y, 7);
       }
 
-      // 바람개비 — 방향은 판마다 무작위
-      const spin = (x, y, len, av) => {
-        const b = Bodies.rectangle(x, y, len, 12, { density: 50, inertia: Infinity, frictionAir: 0, friction: .05 });
-        b.plugin = { kind: 'spin', ax: x, ay: y, av };
-        P.spinners.push(b);
-        return b;
-      };
+      // ② 바람개비 — 방향은 판마다 무작위
       const s1 = Math.random() < .5 ? 1 : -1;
-      spin(130, 800, 150, .05 * s1);
-      spin(350, 800, 150, -.05 * s1);
-      spin(240, 935, 200, .06 * -s1);
+      bar(130, 800, 150, .05 * s1);
+      bar(350, 800, 150, -.05 * s1);
+      bar(240, 935, 200, -.06 * s1);
 
-      // 지그재그 미끄럼틀
+      // ③ 지그재그 미끄럼틀
       add(seg(0, 1030, 330, 1110, 14));
       add(seg(W, 1190, 150, 1270, 14));
       add(seg(0, 1350, 330, 1430, 14));
 
-      // 범퍼
-      [[120, 1540, 20], [360, 1540, 20], [240, 1640, 22], [80, 1740, 18], [400, 1740, 18]].forEach(([x, y, r]) =>
-        add(Bodies.circle(x, y, r, { isStatic: true, restitution: 1.3 })).plugin = { kind: 'bumper' });
-
-      // 못 밭 2
+      // ④ 범퍼 → 못 밭
+      [[120, 1540, 20], [360, 1540, 20], [240, 1640, 22], [80, 1740, 18], [400, 1740, 18]].forEach(a => bumper(...a));
       for (let r = 0; r < 3; r++) {
         const y = 1800 + r * 50, off = r % 2 ? 25 : 0;
-        for (let x = 40 + off; x < W - 20; x += 50) add(Bodies.circle(x, y, 6, { isStatic: true, restitution: .4 })).plugin = { kind: 'peg' };
+        for (let x = 40 + off; x < W - 20; x += 50) peg(x, y, 6);
       }
+
+      // ⑤ 바람개비 한 번 더
+      bar(100, 2010, 120, -.06 * s1);
+      bar(380, 2010, 120, .06 * s1);
+      bar(240, 2130, 180, .05 * s1);
+
+      // ⑥ 모으는 깔때기 → 물레방아
+      //    물레방아 칸에 실려 반 바퀴 돌아 아래 좁은 문으로 나옵니다.
+      //    문을 놓치면 한 바퀴 더 — 여기서 순위가 뒤집힙니다.
+      const DX = 240, DY = 2520, DR = 120;
+      const arcPt = (deg) => [DX + DR * Math.cos(deg * Math.PI / 180), DY + DR * Math.sin(deg * Math.PI / 180)];
+      add(seg(0, 2220, ...arcPt(-110), 14));
+      add(seg(W, 2220, ...arcPt(-70), 14));
+      const arc = (from, to) => { for (let a = from; a < to; a += 10) add(seg(...arcPt(a), ...arcPt(a + 10), 12)); };
+      arc(-70, 78);      // 오른쪽 벽 — 위 입구(-110~-70)와 아래 출구(78~102) 사이
+      arc(102, 250);     // 왼쪽 벽
+      const blades = [];
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        blades.push(Bodies.rectangle(DX + Math.cos(a) * 56, DY + Math.sin(a) * 56, 112, 8, { angle: a }));
+      }
+      blades.push(Bodies.circle(DX, DY, 14));
+      const drum = Body.create({ parts: blades, density: 50, frictionAir: 0, friction: .3 });
+      Body.setPosition(drum, { x: DX, y: DY });
+      spinner(drum, DX, DY, .022 * s1, 'drum');
+
+      // ⑦ 좁은 문 → 마지막 관문: 빠른 바람개비가 되돌려 보내기도 합니다
+      const [exL] = [arcPt(102)], [exR] = [arcPt(78)];
+      add(seg(exL[0], exL[1], 200, 2720, 12));
+      add(seg(exR[0], exR[1], 280, 2720, 12));
+      add(seg(200, 2720, 120, 2780, 12));
+      add(seg(280, 2720, 360, 2780, 12));
+      add(seg(120, 2780, 120, 3016, 12));
+      add(seg(360, 2780, 360, 3016, 12));
+      bar(240, 2850, 120, .1 * -s1);
+      // 바닥은 세 갈래 — 가운데만 결승선, 양옆은 막힌 관이라 들어가면 코스 중간으로 되돌아갑니다
+      //   판 두께를 빼고 양옆 44px · 가운데 72px 가 비어 있습니다 (구슬 지름 18)
+      add(seg(175, 2990, 187, 2925, 10)); add(seg(187, 2925, 199, 2990, 10));
+      add(seg(281, 2990, 293, 2925, 10)); add(seg(293, 2925, 305, 2990, 10));
+      add(seg(175, 2990, 175, 3016, 10)); add(seg(305, 2990, 305, 3016, 10));
+      wall(147, 3016, 66, 12); wall(333, 3016, 66, 12);
 
       // 구슬 — 출발칸에 격자로, 자리는 섞어서
       const names = parseNames();
@@ -836,12 +904,20 @@
       Composite.add(engine.world, [...P.statics, ...P.spinners, ...P.marbles]);
 
       P.cam = { x: W / 2, y: 120, z: pinBaseZoom() };
-      pinResultsRender();
+      pinSideRender();
       $('#pin-banner').classList.remove('on');
       $('#pin-start').disabled = n === 0;
     }
 
-    function pinBaseZoom() { return (pc.clientWidth || 360) / (W + 30); }
+    /* 화면 폭에 맞추되, 세로로 코스가 800px쯤은 보이게 */
+    function pinBaseZoom() {
+      return Math.min((pc.clientWidth || 360) / (W + 30), (pc.clientHeight || 600) / 800);
+    }
+
+    function pinPlay(on) {
+      document.body.classList.toggle('pin-play', on);
+      pinCanvasSize();
+    }
 
     function pinStart() {
       if (!haveMatter) { toast('물리 엔진을 불러오지 못했습니다. 인터넷 연결을 확인해주세요'); return; }
@@ -852,7 +928,7 @@
       Matter.Composite.remove(P.engine.world, P.gate);
       P.state = 'running';
       $('#pin-banner').classList.remove('on');
-      $('.pin-stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      pinPlay(true);
     }
 
     function unfinished() { return P.marbles.filter(m => !m.plugin.done); }
@@ -879,7 +955,7 @@
 
     function pinStep(dt) {
       const { Engine, Body } = Matter;
-      // 바람개비는 제자리에서 돌기만 하게 붙들어 둡니다
+      // 도는 것들은 제자리에서 돌기만 하게 붙들어 둡니다
       P.spinners.forEach(s => {
         Body.setPosition(s, { x: s.plugin.ax, y: s.plugin.ay });
         Body.setVelocity(s, { x: 0, y: 0 });
@@ -887,7 +963,7 @@
       });
       Engine.update(P.engine, dt);
 
-      const n = P.marbles.length;
+      let changed = false;
       unfinished().forEach(m => {
         // 너무 빠르면 얇은 판을 뚫으니 속도를 누릅니다
         if (m.speed > 15) Body.setVelocity(m, { x: m.velocity.x * 15 / m.speed, y: m.velocity.y * 15 / m.speed });
@@ -897,14 +973,23 @@
           Body.setVelocity(m, { x: (Math.random() - .5) * 8, y: -5 });
           m.plugin.still = 0;
         }
+        // 양옆 관에 빠지면 코스 중간으로 되돌아갑니다
+        if (m.position.y > 2995 && (m.position.x < 168 || m.position.x > 312)) {
+          const left = m.position.x < W / 2;
+          Body.setPosition(m, { x: WARP_IN[left ? 0 : 1].x, y: WARP_IN[left ? 0 : 1].y });
+          Body.setVelocity(m, { x: 0, y: 0 });
+          m.plugin.warp = performance.now();
+          m.plugin.warps = (m.plugin.warps || 0) + 1;
+          changed = true;
+        }
         if (m.position.y > GOAL) {
           m.plugin.done = true;
           P.finished.push(m);
-          pinResultsRender();
+          changed = true;
         }
       });
 
-      if (P.state !== 'running') return;   // 끝난 뒤에도 남은 구슬은 굴러오지만 당첨은 다시 정하지 않습니다
+      if (P.state !== 'running') { if (changed) pinSideRender(); return; }   // 끝난 뒤엔 당첨을 다시 정하지 않습니다
       const left = unfinished().length;
       if (P.winMode === 'first' && P.finished.length >= P.count) {
         P.winners = P.finished.slice(0, P.count);
@@ -916,7 +1001,7 @@
       } else if (left === 0) {
         P.winners = P.finished.slice(-P.count);
         pinEnd();
-      }
+      } else if (changed) pinSideRender();
     }
 
     function pinEnd() {
@@ -924,16 +1009,18 @@
       P.fast = false;
       $('#pin-fast').classList.remove('on');
       $('#pin-fast').setAttribute('aria-pressed', 'false');
-      pinResultsRender();
+      pinSideRender();
       const banner = $('#pin-banner');
       banner.textContent = '🎉 당첨 — ' + P.winners.map(m => m.plugin.name).join(', ');
       banner.classList.add('on');
     }
 
-    function pinResultsRender() {
+    /* 오른쪽 위 판 — 들어온 순서와 아직 남은 사람 */
+    let sideLeadKey = '';
+    function pinSideRender() {
+      $('#pin-head').textContent = `도착 ${P.finished.length} / ${P.marbles.length}`;
       const ol = $('#pin-results');
       ol.innerHTML = '';
-      if (!P.finished.length) { ol.innerHTML = '<li class="empty">아직 아무도 안 들어왔어요</li>'; return; }
       P.finished.forEach((m, i) => {
         const li = document.createElement('li');
         if (P.winners.includes(m)) li.className = 'win';
@@ -941,7 +1028,28 @@
                        `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>`;
         ol.appendChild(li);
       });
-      if (P.state === 'running') ol.scrollTop = ol.scrollHeight;
+      const left = unfinished();
+      $('#pin-left-sub').hidden = !left.length;
+      const ul = $('#pin-left');
+      ul.innerHTML = '';
+      left.forEach(m => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="dot" style="background:${m.plugin.color}"></span><span>${m.plugin.name}</span>` +
+                       (m.plugin.warps ? `<span class="warp">↩${m.plugin.warps}</span>` : '');
+        li.dataset.id = m.id;
+        ul.appendChild(li);
+      });
+      if (!P.marbles.length) ul.innerHTML = '<li class="empty">참가자를 적어주세요</li>';
+      sideLeadKey = '';
+    }
+
+    /* 남은 사람 목록에서 선두만 굵게 — 매 프레임 DOM 을 다시 만들지 않고 클래스만 바꿉니다 */
+    function pinSideLead() {
+      const t = P.state === 'running' ? leader() : null;
+      const key = t ? String(t.id) : '';
+      if (key === sideLeadKey) return;
+      sideLeadKey = key;
+      $$('#pin-left li').forEach(li => li.classList.toggle('lead', li.dataset.id === key));
     }
 
     function pinCamera() {
@@ -950,7 +1058,7 @@
       const t = leader() || P.marbles[0];
       let zt = base, tx = W / 2, ty = P.cam.y;
       if (t) {
-        tx = t.position.x; ty = t.position.y + (P.state === 'running' ? 120 : 0);
+        tx = t.position.x; ty = t.position.y + (P.state === 'running' ? ch * .18 / base : 0);
         const d = GOAL - t.position.y;
         if (decisive() && d < 260 && d > -40) zt = Math.max(base, Math.min(2.2, base * 2));
         if (P.state === 'done') { zt = base; ty = GOAL + 60; }
@@ -964,6 +1072,71 @@
       ty = Math.max(P.minY + halfH, Math.min(H - halfH, ty));
       P.cam.x += (tx - P.cam.x) * k;
       P.cam.y += (ty - P.cam.y) * k;
+    }
+
+    const COLORS = { wall: '#6a5c46', gate: '#dcbb4c', peg: '#9b8a6a', bumper: '#e08163', spin: '#dcbb4c', drum: '#b9a0dc' };
+
+    function drawBody(ctx, b) {
+      ctx.fillStyle = COLORS[b.plugin.kind] || '#6a5c46';
+      if (b.circleRadius) {
+        ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius, 0, Math.PI * 2); ctx.fill();
+        if (b.plugin.kind === 'bumper') {
+          ctx.strokeStyle = '#f6edd8'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius - 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        return;
+      }
+      const parts = b.parts.length > 1 ? b.parts.slice(1) : b.parts;
+      parts.forEach(p => {
+        if (p.circleRadius) { ctx.beginPath(); ctx.arc(p.position.x, p.position.y, p.circleRadius, 0, Math.PI * 2); ctx.fill(); return; }
+        const v = p.vertices;
+        ctx.beginPath(); ctx.moveTo(v[0].x, v[0].y);
+        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x, v[i].y);
+        ctx.closePath(); ctx.fill();
+      });
+    }
+
+    /* 왼쪽 미니맵 — 코스 전체와 구슬 위치, 지금 보는 곳 */
+    function drawMinimap(ctx, cw, ch) {
+      const top = 58, bottom = ch - 40;
+      const s = Math.min((bottom - top) / (H - P.minY), 56 / W);
+      const mw = W * s, mh = (H - P.minY) * s;
+      const ox = 10, oy = top;
+      const X = (x) => ox + x * s, Y = (y) => oy + (y - P.minY) * s;
+
+      ctx.fillStyle = 'rgba(16,13,9,.8)';
+      ctx.fillRect(ox - 3, oy - 3, mw + 6, mh + 6);
+      ctx.strokeStyle = '#6a5c46'; ctx.lineWidth = 1;
+      ctx.strokeRect(ox - 3, oy - 3, mw + 6, mh + 6);
+
+      // 고정물은 점으로 얼추
+      ctx.fillStyle = 'rgba(155,138,106,.55)';
+      P.statics.forEach(b => {
+        if (b === P.gate || b.plugin.kind === 'wall' && !b.circleRadius && b.bounds.max.y - b.bounds.min.y > 2000) return;
+        const w = Math.max(1, (b.bounds.max.x - b.bounds.min.x) * s), h = Math.max(1, (b.bounds.max.y - b.bounds.min.y) * s);
+        ctx.fillRect(X(b.bounds.min.x), Y(b.bounds.min.y), w, h);
+      });
+      ctx.fillStyle = 'rgba(220,187,76,.8)';
+      ctx.fillRect(X(0), Y(GOAL), mw, 1.5);
+
+      // 구슬
+      P.marbles.forEach(m => {
+        if (m.plugin.done) return;
+        ctx.fillStyle = m.plugin.color;
+        ctx.beginPath(); ctx.arc(X(m.position.x), Y(m.position.y), 1.6, 0, Math.PI * 2); ctx.fill();
+      });
+      const t = leader();
+      if (t) {
+        ctx.fillStyle = '#f6edd8';
+        ctx.beginPath(); ctx.arc(X(t.position.x), Y(t.position.y), 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = t.plugin.color;
+        ctx.beginPath(); ctx.arc(X(t.position.x), Y(t.position.y), 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 지금 보고 있는 곳
+      const vw = cw / P.cam.z, vh = ch / P.cam.z;
+      ctx.strokeStyle = 'rgba(246,237,216,.8)'; ctx.lineWidth = 1;
+      ctx.strokeRect(X(Math.max(0, P.cam.x - vw / 2)), Y(P.cam.y - vh / 2), Math.min(W, vw) * s, vh * s);
     }
 
     function pinRender() {
@@ -989,41 +1162,63 @@
       ctx.beginPath(); ctx.moveTo(0, GOAL); ctx.lineTo(W, GOAL); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(220,187,76,.7)';
-      ctx.font = 'bold 22px ' + getComputedStyle(document.body).fontFamily;
+      ctx.font = 'bold 22px ' + FONT();
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.fillText('결승선', W / 2, GOAL - 8);
 
-      // 고정물
-      const colors = { wall: '#6a5c46', gate: '#dcbb4c', peg: '#9b8a6a', bumper: '#e08163', spin: '#dcbb4c' };
-      const drawBody = (b) => {
-        ctx.fillStyle = colors[b.plugin.kind] || '#6a5c46';
-        if (b.circleRadius) {
-          ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius, 0, Math.PI * 2); ctx.fill();
-          if (b.plugin.kind === 'bumper') {
-            ctx.strokeStyle = '#f6edd8'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius - 5, 0, Math.PI * 2); ctx.stroke();
-          }
-          return;
-        }
-        const v = b.vertices;
-        ctx.beginPath(); ctx.moveTo(v[0].x, v[0].y);
-        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x, v[i].y);
-        ctx.closePath(); ctx.fill();
-      };
-      P.statics.forEach(b => { if (b !== P.gate || P.state === 'idle') drawBody(b); });
+      // 되돌아가는 관 — 양옆 출구에서 바깥을 타고 올라가 코스 중간에 내려놓습니다
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      [[147, 22, WARP_IN[0]], [333, W - 22, WARP_IN[1]]].forEach(([ex, side, dst]) => {
+        ctx.beginPath();
+        ctx.moveTo(ex, 3000); ctx.lineTo(ex, 3050); ctx.lineTo(side, 3050); ctx.lineTo(side, dst.y - 30); ctx.lineTo(dst.x, dst.y - 30);
+        ctx.strokeStyle = 'rgba(185,160,220,.22)'; ctx.lineWidth = 22; ctx.stroke();
+        ctx.strokeStyle = 'rgba(185,160,220,.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(185,160,220,.9)';
+        ctx.font = 'bold 13px ' + FONT();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('↩', ex, 2980);
+        ctx.fillText('↓', dst.x, dst.y - 30);
+      });
+      ctx.fillStyle = 'rgba(220,187,76,.8)';
+      ctx.font = 'bold 12px ' + FONT();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('결승', 240, 2975);
+      ctx.fillStyle = 'rgba(185,160,220,.6)';
+      ctx.font = 'bold 11px ' + FONT();
+      ctx.fillText('되돌아감', 147, 3036); ctx.fillText('되돌아감', 333, 3036);
+
+      // 막 되돌아온 구슬 — 퍼지는 고리
+      const now = performance.now();
+      P.marbles.forEach(m => {
+        if (!m.plugin.warp || now - m.plugin.warp > 600) return;
+        const p = (now - m.plugin.warp) / 600;
+        ctx.strokeStyle = `rgba(185,160,220,${1 - p})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(m.position.x, m.position.y, R + 40 * p, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      // 고정물 — 화면에 걸리는 것만
+      const vy0 = P.cam.y - ch / 2 / P.cam.z - 50, vy1 = P.cam.y + ch / 2 / P.cam.z + 50;
+      P.statics.forEach(b => {
+        if (b === P.gate && P.state !== 'idle') return;
+        if (b.bounds.max.y < vy0 || b.bounds.min.y > vy1) return;
+        drawBody(ctx, b);
+      });
       P.spinners.forEach(b => {
-        drawBody(b);
+        if (b.bounds.max.y < vy0 || b.bounds.min.y > vy1) return;
+        drawBody(ctx, b);
         ctx.fillStyle = '#100d09';
         ctx.beginPath(); ctx.arc(b.plugin.ax, b.plugin.ay, 4, 0, Math.PI * 2); ctx.fill();
       });
 
       // 구슬 — 뒤에 있는(위쪽) 것부터
       const fontPx = Math.max(9, 12 / P.cam.z);
-      ctx.font = `bold ${fontPx}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.font = `bold ${fontPx}px ${FONT()}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       const ms = P.marbles.slice().sort((a, b) => a.position.y - b.position.y);
       ms.forEach(m => {
         const { x, y } = m.position;
+        if (y < vy0 || y > vy1) return;
         ctx.globalAlpha = m.plugin.done && !m.plugin.survivor ? .45 : 1;
         ctx.fillStyle = m.plugin.color;
         ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
@@ -1043,24 +1238,18 @@
 
       // 화면 고정 표시
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (P.marbles.length) drawMinimap(ctx, cw, ch);
       if (P.state === 'running') {
         const ts = timeScale();
         const hud = `${P.finished.length} / ${P.marbles.length} 도착` + (ts < 1 ? '  ·  슬로우' : '') + (P.fast ? '  ·  ⏩' : '');
-        ctx.font = 'bold 12px ' + getComputedStyle(document.body).fontFamily;
+        ctx.font = 'bold 12px ' + FONT();
         ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = 'rgba(16,13,9,.7)';
         ctx.fillRect(6, ch - 28, ctx.measureText(hud).width + 14, 22);
         ctx.fillStyle = 'rgba(246,237,216,.85)';
         ctx.fillText(hud, 13, ch - 10);
-        // 진행 막대 — 선두가 어디쯤인지
-        const t = leader();
-        if (t) {
-          const p = Math.max(0, Math.min(1, (t.position.y - P.minY) / (GOAL - P.minY)));
-          ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cw - 14, 10, 4, ch - 20);
-          ctx.fillStyle = '#dcbb4c'; ctx.fillRect(cw - 14, 10, 4, (ch - 20) * p);
-        }
       } else if (P.state === 'idle' && !P.marbles.length) {
-        ctx.font = '15px ' + getComputedStyle(document.body).fontFamily;
+        ctx.font = '15px ' + FONT();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#8d7c5e';
         ctx.fillText(haveMatter ? '위에 참가자를 적으면 구슬이 나타납니다' : '물리 엔진을 불러오지 못했습니다', cw / 2, ch / 2);
@@ -1084,7 +1273,7 @@
       } else if (P.state === 'done') {
         pinStep(Math.min(1000 / 60, dtReal));   // 남은 구슬은 그대로 굴러 내려옵니다
       }
-      if (P.built) { pinCamera(); pinRender(); }
+      if (P.built) { pinCamera(); pinSideLead(); pinRender(); }
     }
 
     function pinShown() {
@@ -1101,7 +1290,13 @@
     }
 
     $('#pin-start').addEventListener('click', pinStart);
-    $('#pin-reset').addEventListener('click', () => { pinBuild(); });
+    $('#pin-reset').addEventListener('click', () => {
+      // 꽉 찬 화면에서는 바로 다시 떨어뜨리고, 아니면 출발칸으로 되돌립니다
+      pinBuild();
+      if (document.body.classList.contains('pin-play')) pinStart();
+    });
+    $('#pin-close').addEventListener('click', () => pinPlay(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pinPlay(false); });
     $('#pin-fast').addEventListener('click', (e) => {
       P.fast = !P.fast;
       e.currentTarget.classList.toggle('on', P.fast);
