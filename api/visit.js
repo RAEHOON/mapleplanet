@@ -12,8 +12,10 @@
 
 const crypto = require('crypto');
 
-const URL_  = process.env.KV_REST_API_URL   || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// 접두사를 뭘로 붙였든(KV_, STORAGE_, …) *_REST_API_URL / *_REST_API_TOKEN 짝을 찾아 씁니다
+const envKey = (suffix) => Object.keys(process.env).find(k => k.endsWith(suffix));
+const URL_  = process.env.KV_REST_API_URL   || process.env.UPSTASH_REDIS_REST_URL   || process.env[envKey('_REST_API_URL')   || ''];
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env[envKey('_REST_API_TOKEN') || ''];
 
 // 한 번에 처리 — 집합에 넣고, 새 사람이면 누적 올리고, 오늘·누적을 돌려줍니다
 const COUNT_SCRIPT =
@@ -41,7 +43,7 @@ async function redis(command) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!URL_ || !TOKEN) {
-    return res.status(503).json({ error: 'Redis 가 연결되지 않았습니다 (KV_REST_API_URL / KV_REST_API_TOKEN)' });
+    return res.status(503).json({ error: 'Redis 가 연결되지 않았습니다 (*_REST_API_URL / *_REST_API_TOKEN 환경변수 없음)' });
   }
 
   const today = kstDate();
