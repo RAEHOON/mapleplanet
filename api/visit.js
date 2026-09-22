@@ -12,6 +12,10 @@
 
 const crypto = require('crypto');
 
+// 세기 시작하기 전 방문자 — Vercel Analytics 가 집계한 2025-08-25 ~ 2026-09-21 방문자 328명을 누적에 얹습니다.
+// 바꾸고 싶으면 환경변수 VISITS_BASE 로 덮어쓸 수 있습니다.
+const BASE_TOTAL = Number(process.env.VISITS_BASE ?? 328) || 0;
+
 // 접두사를 뭘로 붙였든(KV_, STORAGE_, …) *_REST_API_URL / *_REST_API_TOKEN 짝을 찾아 씁니다
 const envKey = (suffix) => Object.keys(process.env).find(k => k.endsWith(suffix));
 const URL_  = process.env.KV_REST_API_URL   || process.env.UPSTASH_REDIS_REST_URL   || process.env[envKey('_REST_API_URL')   || ''];
@@ -65,7 +69,7 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       date: today,
       today: Number(result[0] || 0),
-      total: Number(result[1] || 0)
+      total: BASE_TOTAL + Number(result[1] || 0)
     });
   } catch (err) {
     return res.status(500).json({ error: String(err.message || err) });
