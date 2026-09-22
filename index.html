@@ -107,6 +107,26 @@
     .subtitle .addr { color: var(--gold); font-weight: 700; }
 
     /* ============================================================
+       방문자 수 — 표제부 아래 한 줄
+       ============================================================ */
+    .visits {
+      display: flex;
+      justify-content: center;
+      gap: 26px;
+      margin: -18px 0 26px;
+      font-size: 13px;
+      letter-spacing: .14em;
+      color: var(--ink-soft);
+    }
+    .visits b {
+      margin-left: 6px;
+      font-family: var(--font-num);
+      font-size: 15px;
+      letter-spacing: 0;
+      color: var(--gold);
+    }
+
+    /* ============================================================
        도구 타일
        ============================================================ */
     main {
@@ -211,6 +231,12 @@
       <h1>플래닛 도우미</h1>
       <p class="subtitle">설치 없이 브라우저에서 바로 쓰는 도구들 · 주소창에 한글로 <b class="addr">넥슨.kr</b> 만 치면 열립니다</p>
     </header>
+
+    <!-- 방문자 수 — 서버가 응답할 때만 보입니다 -->
+    <p class="visits" id="visits" hidden>
+      <span>TODAY <b id="visits-today">0</b></span>
+      <span>TOTAL <b id="visits-total">0</b></span>
+    </p>
 
     <main>
 
@@ -329,6 +355,19 @@
     </footer>
 
   </div>
+
+  <script>
+    // 방문 기록 + 오늘·누적 표시. 서버가 없거나(파일로 열었을 때) 응답이 없으면 그냥 숨겨 둡니다.
+    fetch('/api/visit', { method: 'POST' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || typeof d.today !== 'number') return;
+        document.getElementById('visits-today').textContent = d.today.toLocaleString('ko-KR');
+        document.getElementById('visits-total').textContent = d.total.toLocaleString('ko-KR');
+        document.getElementById('visits').hidden = false;
+      })
+      .catch(function () {});
+  </script>
 
 </body>
 </html>
