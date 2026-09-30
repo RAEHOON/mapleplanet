@@ -367,13 +367,6 @@
         <h2>결과 칸</h2>
         <span class="label">사다리 아래에 놓일 것들 · 참가자 수만큼 칸이 생깁니다 · 비워 둔 칸은 <b>꽝</b></span>
         <div class="prizes" id="ladder-results"></div>
-        <div class="row" style="margin-top:10px">
-          <button class="chip" data-preset="win1">당첨 1명</button>
-          <button class="chip" data-preset="win2">당첨 2명</button>
-          <button class="chip" data-preset="rank">순위 매기기</button>
-          <button class="chip" data-preset="team">두 팀 나누기</button>
-          <button class="chip" data-preset="clear">비우기</button>
-        </div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary" id="ladder-make">사다리 만들기</button>
           <span class="hint" style="margin:0">만들 때마다 가로줄과 결과 자리가 새로 섞입니다</span>
@@ -540,12 +533,11 @@
     const lc = $('#ladder-canvas');
     const lctx = lc.getContext('2d');
     /* 결과 칸 — 참가자 수만큼 (2~40칸). 적은 값은 칸이 줄었다 늘어도 남습니다 */
-    let resVals = ['당첨'];
+    const resVals = ['당첨'];
     let resKey = -1;
-    const resCount = () => Math.min(40, Math.max(2, parseNames().length));
-    function resRender(force) {
-      const n = resCount();
-      if (!force && n === resKey) return;
+    function resRender() {
+      const n = Math.min(40, Math.max(2, parseNames().length));
+      if (n === resKey) return;
       resKey = n;
       const box = $('#ladder-results');
       box.innerHTML = '';
@@ -566,19 +558,6 @@
       }
     }
     resRender();
-
-    /* 결과 프리셋 */
-    $$('[data-preset]').forEach(b => b.addEventListener('click', () => {
-      const n = resCount();
-      const p = b.dataset.preset;
-      let list = [];
-      if (p === 'win1') list = ['당첨'];
-      if (p === 'win2') list = ['당첨', '당첨'];
-      if (p === 'rank') list = Array.from({ length: n }, (_, i) => `${i + 1}등`);
-      if (p === 'team') list = Array.from({ length: n }, (_, i) => i < n / 2 ? 'A팀' : 'B팀');
-      resVals = list;
-      resRender(true);
-    }));
 
     function ladderMake() {
       const names = uniqueNames(parseNames());
