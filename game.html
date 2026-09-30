@@ -365,8 +365,8 @@
 
       <div class="panel">
         <h2>결과 칸</h2>
-        <label class="label" for="ladder-results">사다리 아래에 놓일 것들 · 한 줄에 하나 · 모자라면 <b>꽝</b>으로 채웁니다</label>
-        <textarea id="ladder-results" placeholder="당첨&#10;꽝&#10;꽝" spellcheck="false" style="min-height:72px"></textarea>
+        <span class="label">사다리 아래에 놓일 것들 · 참가자 수만큼 칸이 생깁니다 · 비워 둔 칸은 <b>꽝</b></span>
+        <div class="prizes" id="ladder-results"></div>
         <div class="row" style="margin-top:10px">
           <button class="chip" data-preset="win1">당첨 1명</button>
           <button class="chip" data-preset="win2">당첨 2명</button>
@@ -506,6 +506,7 @@
     namesEl.addEventListener('input', () => {
       store.set('game.names', namesEl.value);
       updateCount();
+      resRender();
       pinNamesChanged();
     });
     updateCount();
@@ -538,18 +539,45 @@
     };
     const lc = $('#ladder-canvas');
     const lctx = lc.getContext('2d');
-    const resultsEl = $('#ladder-results');
+    /* 결과 칸 — 참가자 수만큼 (2~40칸). 적은 값은 칸이 줄었다 늘어도 남습니다 */
+    let resVals = ['당첨'];
+    let resKey = -1;
+    const resCount = () => Math.min(40, Math.max(2, parseNames().length));
+    function resRender(force) {
+      const n = resCount();
+      if (!force && n === resKey) return;
+      resKey = n;
+      const box = $('#ladder-results');
+      box.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const row = document.createElement('div');
+        row.className = 'prize-row';
+        const label = document.createElement('label');
+        label.htmlFor = 'res-' + i;
+        label.textContent = (i + 1) + '번';
+        const input = document.createElement('input');
+        input.type = 'text'; input.id = 'res-' + i; input.maxLength = 30;
+        input.autocomplete = 'off'; input.spellcheck = false;
+        input.placeholder = '꽝';
+        input.value = resVals[i] || '';
+        input.addEventListener('input', () => { resVals[i] = input.value; });
+        row.append(label, input);
+        box.appendChild(row);
+      }
+    }
+    resRender();
 
     /* 결과 프리셋 */
     $$('[data-preset]').forEach(b => b.addEventListener('click', () => {
-      const n = Math.max(2, parseNames().length);
+      const n = resCount();
       const p = b.dataset.preset;
       let list = [];
-      if (p === 'win1') list = ['당첨', ...Array(n - 1).fill('꽝')];
-      if (p === 'win2') list = ['당첨', '당첨', ...Array(Math.max(0, n - 2)).fill('꽝')];
+      if (p === 'win1') list = ['당첨'];
+      if (p === 'win2') list = ['당첨', '당첨'];
       if (p === 'rank') list = Array.from({ length: n }, (_, i) => `${i + 1}등`);
       if (p === 'team') list = Array.from({ length: n }, (_, i) => i < n / 2 ? 'A팀' : 'B팀');
-      resultsEl.value = list.join('\n');
+      resVals = list;
+      resRender(true);
     }));
 
     function ladderMake() {
@@ -557,10 +585,8 @@
       if (names.length < 2) { toast('참가자를 두 명 이상 적어주세요'); namesEl.focus(); return; }
       if (names.length > 40) { toast('사다리는 40명까지만 됩니다'); return; }
 
-      let res = resultsEl.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
-      if (!res.length) res = ['당첨'];
-      while (res.length < names.length) res.push('꽝');
-      res = shuffle(res.slice(0, names.length));
+      // 빈 칸은 꽝
+      const res = shuffle(names.map((_, i) => (resVals[i] || '').trim() || '꽝'));
 
       const n = names.length;
       const rows = Math.min(22, Math.max(8, n * 2));
