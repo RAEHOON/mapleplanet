@@ -649,7 +649,7 @@
 
       <div class="card" style="--accent: var(--g3);">
         <h2>목표</h2>
-        <p class="fee">고른 옵션이 1~3줄 어디에 떠도 달성 · 순서 무관</p>
+        <p class="fee">유니크 옵션 중에서 고릅니다 · 1~3줄 어디에 떠도 달성 · 순서 무관</p>
         <div class="field wide">
           <label for="tgrade">목표 등급</label>
           <select id="tgrade">
@@ -1234,7 +1234,7 @@
           v: v,
           label: kind === 'p' ? groupLabel(body) : body,
           test: kind === 'p'
-            ? function (e) { return e.pat === body; }
+            ? function (e) { return e.g === 3 && e.pat === body; }
             : function (e) { return e.text === body; }
         };
       });
@@ -1546,7 +1546,7 @@
         head.textContent = '목표를 고르면 바로 계산합니다';
         box.appendChild(head);
         const ul = document.createElement('ul');
-        ['목표 등급 — 에픽 이상 · 유니크', '목표 옵션 — 최대 3개, 어느 줄에 떠도 됨'].forEach(function (t) {
+        ['목표 등급 — 에픽 이상 · 유니크', '목표 옵션 — 유니크 옵션 중 최대 3개, 어느 줄에 떠도 됨'].forEach(function (t) {
           const li = document.createElement('li');
           li.textContent = t;
           ul.appendChild(li);
@@ -1652,14 +1652,15 @@
     }
 
     /* ==========================================================
-       목표 고르기 목록 — 이 부위·레벨에서 레어~유니크에 뜰 수 있는 옵션 전부
+       목표 고르기 목록 — 이 부위·레벨에서 유니크에 뜰 수 있는 옵션 전부
        ========================================================== */
     function buildTargetOptions() {
-      const groups = { 1: [], 2: [], 3: [] };
+      const groups = { 3: [] };
       const seenText = {};
       const patVariants = {};   // 자리표글 → 서로 다른 글의 수
 
-      [1, 2, 3].forEach(function (g) {
+      // 목표는 유니크 옵션 중에서만 고릅니다 — 레어·에픽 옵션은 목표로 삼을 일이 없습니다
+      [3].forEach(function (g) {
         pool(g).forEach(function (e) {
           if (!patVariants[e.pat]) patVariants[e.pat] = {};
           patVariants[e.pat][e.text] = true;
@@ -1693,7 +1694,7 @@
           });
           sel.appendChild(og);
         }
-        [1, 2, 3].forEach(function (g) {
+        [3].forEach(function (g) {
           if (!groups[g].length) return;
           const og = document.createElement('optgroup');
           og.label = GRADE[g];
