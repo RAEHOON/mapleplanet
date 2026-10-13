@@ -236,6 +236,31 @@
     .note:empty { display: none; }
     .card .hint { margin: 9px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
 
+    /* 고른 옵션의 확률 — 옵션 이름 아래 세 줄 확률을 나란히 */
+    .tp { padding: 9px 0 8px; border-bottom: 1px solid var(--rule); }
+    .tp:last-of-type { border-bottom: none; }
+    .tp .name { font-size: 14px; font-weight: 700; color: var(--g3); }
+    .tp .nums {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--ink-soft);
+      letter-spacing: .04em;
+    }
+    .tp .nums b {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+    .tp .nums .any b { color: var(--g3); }
+
     /* ============================================================
        버튼
        ============================================================ */
@@ -670,6 +695,12 @@
           <label for="t3">옵션 3</label>
           <select id="t3"></select>
         </div>
+      </div>
+
+      <div class="card" style="--accent: var(--g3);">
+        <h2>고른 옵션의 확률</h2>
+        <p class="fee">유니크 등급에서 줄마다 뜰 확률 · 2·3옵은 10%·1%만 유니크라 낮습니다</p>
+        <div id="tprob"></div>
       </div>
 
     </div>
@@ -1532,6 +1563,56 @@
       return s;
     }
 
+    // 고른 옵션마다 유니크에서 줄별로 뜰 확률
+    function drawTargetProb() {
+      const box = $('tprob');
+      box.innerHTML = '';
+      const targets = targetList();
+
+      if (!targets.length) {
+        const p = document.createElement('p');
+        p.className = 'hint';
+        p.textContent = '왼쪽에서 옵션을 고르면 여기에 확률이 나옵니다.';
+        box.appendChild(p);
+        return;
+      }
+
+      const dists = [0, 1, 2].map(function (i) { return slotDist(3, i); });
+      targets.forEach(function (t) {
+        const ps = dists.map(function (d) {
+          return d.reduce(function (s, x) { return s + (t.test(x.e) ? x.p : 0); }, 0);
+        });
+        const any = 1 - (1 - ps[0]) * (1 - ps[1]) * (1 - ps[2]);
+
+        const div = document.createElement('div');
+        div.className = 'tp';
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = t.label;
+        div.appendChild(name);
+        const nums = document.createElement('div');
+        nums.className = 'nums';
+        [['1옵', ps[0]], ['2옵', ps[1]], ['3옵', ps[2]], ['아무 줄', any]].forEach(function (c, i) {
+          const span = document.createElement('span');
+          if (i === 3) span.className = 'any';
+          span.innerHTML = c[0] + '<b>' + pctShort(c[1]) + '</b>';
+          nums.appendChild(span);
+        });
+        div.appendChild(nums);
+        box.appendChild(div);
+      });
+
+      // 고른 것을 전부 한 번에
+      if (targets.length > 1) {
+        const q = qGrade(3, targets);
+        const note = document.createElement('p');
+        note.className = 'note';
+        note.textContent = targets.length + '개 전부 한 번에  ' + pctShort(q) +
+          (q > 0 ? '   (' + fmt(1 / q, 1 / q >= 100 ? 0 : 1) + '개 중 1개꼴)' : '');
+        box.appendChild(note);
+      }
+    }
+
     function drawOut() {
       const out = $('out');
       out.innerHTML = '';
@@ -1572,7 +1653,7 @@
       s = section('큐브 하나로', GRADE[st.grade] + '에서 시작 · 등급 상승 포함');
       s.appendChild(row('kv best', [
         { cls: 'lbl', text: '한 번에 달성' },
-        { text: r.perCube > 0 ? pct(r.perCube) + '   (' + fmt(1 / r.perCube, 1) + '개 중 1개꼴)' : '0% — 지금 등급으로는 불가능, 등급이 올라야 합니다' }
+        { text: r.perCube > 0 ? pct(r.perCube) + '   (' + fmt(1 / r.perCube, 1 / r.perCube >= 100 ? 0 : 1) + '개 중 1개꼴)' : '0% — 지금 등급으로는 불가능, 등급이 올라야 합니다' }
       ]));
       [1, 2, 3].forEach(function (g) {
         s.appendChild(row('dim kv', [
@@ -1739,6 +1820,7 @@
       syncSeg();
       drawPotential();
       drawStats();
+      drawTargetProb();
       drawOut();
       drawTable();
       save();
