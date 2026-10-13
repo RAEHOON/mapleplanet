@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>플래닛 도우미</title>
-  <meta name="description" content="메소 환율 계산기 · 유혹 타이머 · 정산하기 · 사다리·핀볼 뽑기. 주소창에 한글로 넥슨.kr 을 치면 바로 열립니다.">
+  <meta name="description" content="메소 환율 계산기 · 유혹 타이머 · 정산하기 · 사다리·핀볼 뽑기 · 큐브 시뮬레이터. 주소창에 한글로 넥슨.kr 을 치면 바로 열립니다.">
   <meta property="og:title" content="플래닛 도우미">
-  <meta property="og:description" content="한글로 넥슨.kr 을 찾아주세요 — 메소 계산기 · 타이머 · 정산 · 뽑기를 한 곳에서.">
+  <meta property="og:description" content="한글로 넥슨.kr 을 찾아주세요 — 메소 계산기 · 타이머 · 정산 · 뽑기 · 큐브 시뮬을 한 곳에서.">
   <meta property="og:image" content="https://www.xn--b60b354a.kr/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -35,6 +35,7 @@
       --indigo:     #85b6d4;   /* 타이머 */
       --celadon:    #8fc0a0;   /* 정산 */
       --violet:     #b9a0dc;   /* 사다리·핀볼 */
+      --rose:       #d9929e;   /* 큐브 */
 
       --font-ui:  'Gulim', '굴림', 'Malgun Gothic', sans-serif;
       --font-num: 'Gulim', '굴림', 'Malgun Gothic', sans-serif;
@@ -347,6 +348,35 @@
           </svg>
         </span>
       </a>
+
+      <a class="tile" href="cube.html" style="--accent: var(--rose);">
+        <!-- 주사위 — 운을 굴리는 큐브 -->
+        <svg class="icon" width="46" height="46" viewBox="0 0 48 48" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M24 5 L41 14 V34 L24 43 L7 34 V14 Z"></path>
+          <path d="M7 14 L24 23 L41 14"></path>
+          <path d="M24 23 V43"></path>
+          <circle cx="15" cy="26" r="1.6" fill="currentColor"></circle>
+          <circle cx="15" cy="33" r="1.6" fill="currentColor"></circle>
+          <circle cx="33" cy="26" r="1.6" fill="currentColor"></circle>
+          <circle cx="33" cy="33" r="1.6" fill="currentColor"></circle>
+          <circle cx="24" cy="14" r="1.6" fill="currentColor"></circle>
+        </svg>
+
+        <span class="name">큐브 시뮬레이터</span>
+        <p class="desc">공식 확률표로 미라클·수상한 큐브를 굴려 보고<br>원하는 옵션까지 몇 개 드는지 봅니다</p>
+
+        <span class="go">
+          펼쳐 보기
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M4 12 h14 M13 6 l6 6 l-6 6"></path>
+          </svg>
+        </span>
+      </a>
+
 
     </main>
 

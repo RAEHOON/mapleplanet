@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>큐브 시뮬레이터</title>
+  <meta name="description" content="메이플플래닛 공식 확률표 그대로 미라클·수상한 큐브를 굴려 보고, 부위·레벨·등급별 잠재능력 옵션 확률과 원하는 옵션까지 드는 큐브 수를 봅니다.">
+  <meta property="og:title" content="큐브 시뮬레이터 — 플래닛 도우미">
+  <meta property="og:description" content="공식 확률표로 큐브를 굴려 보고, 옵션별 확률과 목표까지 드는 큐브 수를 확인합니다.">
+  <meta property="og:image" content="https://www.xn--b60b354a.kr/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#1c1813">
+  <style>
+    /* ============================================================
+       디자인 토큰 — 계산기·정산과 같은 값을 씁니다. 모서리는 전부 각지게(라운드 0).
+       ============================================================ */
+    :root {
+      --paper-deep: #1c1813;   /* 지면 바탕 */
+      --paper:      #262019;   /* 카드·패널 */
+      --paper-in:   #100d09;   /* 입력칸 */
+      --paper-band: #332c22;   /* 강조 행 */
+      --paper-warm: #2f2820;   /* 보조 상자 */
+
+      --ink:        #f6edd8;
+      --ink-mid:    #c3b492;
+      --ink-soft:   #9b8a6a;
+      --ink-faint:  #6f6249;
+
+      --line:       #6a5c46;   /* 테두리 */
+      --rule:       #443a2c;   /* 가는 괘선 */
+      --gold:       #dcbb4c;   /* 금박 — 굵은 괘선과 주 버튼 */
+
+      --seal:       #cc5f42;   /* 인장 주홍 */
+      --seal-bg:    #3a201a;
+
+      --rose:       #d9929e;   /* 이 페이지의 강조색 */
+
+      /* 잠재능력 등급별 색 */
+      --g0:         #9b8a6a;   /* 노멀 */
+      --g1:         #85b6d4;   /* 레어 */
+      --g2:         #b9a0dc;   /* 에픽 */
+      --g3:         #dcbb4c;   /* 유니크 */
+
+      --font-ui:    'Gulim', '굴림', 'Malgun Gothic', sans-serif;
+      --font-num:   'Gulim', '굴림', 'Malgun Gothic', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px 16px 32px;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background: var(--paper-deep);
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;   /* 한국어를 단어 중간에서 끊지 않습니다 */
+    }
+
+    .wrap { max-width: 1240px; margin: 0 auto; }
+
+    /* 숫자는 고정폭이라 자릿수가 흔들리지 않습니다. */
+    .num, input[type="text"], .n {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* ============================================================
+       머리
+       ============================================================ */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .home {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .home:hover { background: var(--line); color: var(--ink); }
+    .home:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+
+    .eyebrow {
+      font-size: 13px;
+      color: var(--ink-soft);
+      letter-spacing: .18em;
+    }
+
+    header {
+      text-align: center;
+      border-top: 4px solid var(--gold);
+      border-bottom: 4px solid var(--gold);
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      padding: 13px 8px 7px;
+      border-bottom: 1px solid var(--line);
+      font-size: clamp(1.4rem, 4vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 0;
+      padding: 6px 8px 11px;
+      color: var(--ink-mid);
+      font-size: 13px;
+      letter-spacing: .02em;
+    }
+
+    /* ============================================================
+       입력 카드
+       ============================================================ */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(272px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      --accent: var(--ink);
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-top: 9px solid var(--accent);
+      padding: 15px 15px 17px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      color: var(--accent);
+    }
+
+    .card .fee {
+      margin: 5px 0 0;
+      padding-bottom: 9px;
+      border-bottom: 2px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* 라벨 / 입력 / 단위 */
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 116px 46px;
+      align-items: center;
+      gap: 9px;
+      margin-top: 11px;
+    }
+    .field > label { font-size: 13px; color: var(--ink-mid); }
+    .field > .unit { font-size: 12px; color: var(--ink-soft); }
+    /* 단위 없는 칸(고르는 칸)은 입력이 남는 폭을 다 씁니다 */
+    .field.wide { grid-template-columns: 86px 1fr; }
+
+    input[type="text"], select {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 11px;
+      text-align: right;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--paper-in);
+      border: 2px solid var(--line);
+      border-radius: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    select {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--seal);
+      box-shadow: inset 0 0 0 2px var(--seal-bg);
+    }
+    input.bad { border-color: var(--seal); background: var(--seal-bg); }
+
+    /* 둘 중 하나 고르기 — 큐브 종류 · 현재 등급 */
+    .seg { display: flex; margin-top: 11px; }
+    .seg button {
+      flex: 1;
+      min-height: 44px;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-mid);
+      background: var(--paper-in);
+      border: 2px solid var(--line);
+      border-radius: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .seg button + button { border-left: 0; }
+    .seg button:hover { background: var(--paper-band); }
+    .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--paper-in); }
+    .seg button:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+    /* 등급 고르기는 등급 색으로 */
+    .seg button.on[data-g="1"] { background: var(--g1); border-color: var(--g1); }
+    .seg button.on[data-g="2"] { background: var(--g2); border-color: var(--g2); }
+    .seg button.on[data-g="3"] { background: var(--g3); border-color: var(--g3); }
+
+    /* 카드 하단 요약 상자 */
+    .note {
+      margin: 9px 0 0;
+      padding: 7px 11px;
+      border: 2px solid var(--accent);
+      background: var(--paper-warm);
+      font-family: var(--font-num);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .note:empty { display: none; }
+    .card .hint { margin: 9px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
+
+    /* ============================================================
+       버튼
+       ============================================================ */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 22px; }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 9px 19px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover { background: var(--paper-band); }
+    .btn:active { background: var(--line); color: var(--ink); }
+    .btn:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+    .btn.primary { background: var(--gold); color: var(--paper-in); border-color: var(--gold); }
+    .btn.primary:hover { background: #392f22; color: var(--ink); }
+    .btn.accent { background: var(--rose); color: var(--paper-in); border-color: var(--rose); }
+    .btn.accent:hover { background: #392f22; color: var(--ink); }
+    .btn:disabled { opacity: .45; cursor: default; }
+
+    /* 결과 패널 머리줄 오른쪽의 작은 버튼 (결과 복사 · 기록 지우기) */
+    .h2-tools { margin-left: auto; display: flex; gap: 7px; }
+    .h2-tools .btn {
+      min-height: 44px; /* 손가락 터치 최소 크기 — 마우스 환경은 아래 920px 블록에서 낮춘다 */
+      padding: 3px 12px;
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    /* ============================================================
+       패널
+       ============================================================ */
+    .panel {
+      background: var(--paper);
+      border: 2px solid var(--line);
+      padding: 14px 16px 15px;
+      margin-bottom: 18px;
+    }
+
+    .panel > h2 {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .08em;
+    }
+    .panel > h2::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .panel > .hint {
+      margin: 9px 0 0;
+      padding-bottom: 11px;
+      border-bottom: 4px solid var(--gold);
+      font-size: 13px;
+      color: var(--ink-soft);
+      line-height: 1.7;
+    }
+
+    /* ============================================================
+       잠재능력 창 — 게임의 장비 잠재능력 칸을 본땄습니다
+       ============================================================ */
+    .sim {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    .potential {
+      --gc: var(--g1);
+      border: 2px solid var(--gc);
+      background: var(--paper-in);
+      padding: 13px 14px 15px;
+    }
+    .potential .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 9px;
+      border-bottom: 2px solid var(--gc);
+    }
+    .potential .gname {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      color: var(--gc);
+    }
+    .potential .item { font-size: 13px; color: var(--ink-mid); }
+    .pline {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      align-items: baseline;
+      gap: 10px;
+      padding: 10px 2px 9px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .pline:last-child { border-bottom: none; }
+    .pline .idx {
+      font-family: var(--font-num);
+      font-size: 13px;
+      color: var(--ink-faint);
+    }
+    .pline.g0 { color: var(--g0); font-weight: 400; }
+    .pline.g1 { color: var(--g1); }
+    .pline.g2 { color: var(--g2); }
+    .pline.g3 { color: var(--g3); }
+    .pline.hit .idx { color: var(--seal); }
+    .pline .empty { color: var(--ink-faint); font-weight: 400; }
+
+    /* 큐브 버튼 묶음 */
+    .cubebtns { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+
+    /* 시도·사용 메소 등 숫자 네 칸 */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      padding: 10px 12px 11px;
+      border: 2px solid var(--line);
+      background: var(--paper-warm);
+    }
+    .stat .k { display: block; font-size: 12px; color: var(--ink-soft); letter-spacing: .08em; }
+    .stat .v {
+      display: block;
+      margin-top: 5px;
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .stat .v small { font-size: 13px; font-weight: 400; color: var(--ink-mid); margin-left: 3px; }
+    .stat.hit .v { color: var(--rose); }
+
+    /* 최근 기록 */
+    .log { margin-top: 14px; }
+    .log h3 {
+      margin: 0 0 4px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--line);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+    }
+    .log h3 .sub { font-weight: 400; font-size: 12px; color: var(--ink-soft); letter-spacing: 0; }
+    .log .r.hist { grid-template-columns: 56px 64px 1fr; font-size: 14px; padding: 8px 6px; }
+    .log .r.hist .lines { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-ui); }
+    .log .r.hist .lines .g0 { color: var(--g0); }
+    .log .r.hist .lines .g1 { color: var(--g1); }
+    .log .r.hist .lines .g2 { color: var(--g2); }
+    .log .r.hist .lines .g3 { color: var(--g3); }
+    .log .r.hist.hit { background: var(--paper-band); }
+
+    /* ============================================================
+       결과 행
+       ============================================================ */
+    #out .section, #tbl .section { margin-top: 26px; }
+    #out .section:first-child, #tbl .section:first-child { margin-top: 18px; }
+
+    h3.sec {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 0 0 2px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--line);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: .06em;
+    }
+    h3.sec .no { color: var(--seal); letter-spacing: .1em; }
+    h3.sec .sub {
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--ink-soft);
+      letter-spacing: 0;
+    }
+
+    .r {
+      display: grid;
+      gap: 3px 14px;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 17px;
+      align-items: baseline;
+    }
+    .r:last-child { border-bottom: none; }
+    .r .lbl { font-family: var(--font-ui); font-size: 16px; color: var(--ink); }
+    .r .num { text-align: right; }
+    .r .sub { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+
+    /* 최선 — 지면을 한 톤 눌러 깔고 굵게 */
+    .r.best { background: var(--paper-band); font-size: 19px; font-weight: 700; }
+    .r.best .lbl { font-size: 18px; font-weight: 800; }
+
+    /* 주의 — 인장색 지면 */
+    .r.bad { background: var(--seal-bg); font-weight: 700; }
+    .r.bad .lbl { font-weight: 800; }
+
+    .r.dim { font-size: 14px; color: var(--ink-mid); }
+    .r.dim .lbl { font-size: 13px; color: var(--ink-soft); }
+
+    .r.kv   { grid-template-columns: 150px 1fr; }
+    .r.cum  { grid-template-columns: 150px 1fr; }
+    .r.prob { grid-template-columns: 1fr 120px; padding: 7px 10px; font-size: 15px; }
+    .r.prob .lbl { font-size: 14px; }
+    /* 확률표에서 현재 등급이 아닌(한 단계 아래) 옵션은 흐리게 */
+    .r.prob.low .lbl { color: var(--ink-mid); }
+    .r.prob.target { background: var(--paper-band); }
+    .r.prob.target .lbl { font-weight: 800; }
+
+    /* 인장 — 색을 못 보더라도 구분되도록 글자를 함께 찍습니다. */
+    .seal {
+      display: inline-block;
+      margin-right: 8px;
+      padding: 3px 8px;
+      background: var(--seal);
+      color: var(--paper-in);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      white-space: nowrap;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border: 2px solid var(--line);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag.g0 { color: var(--g0); border-color: var(--g0); }
+    .tag.g1 { color: var(--g1); border-color: var(--g1); }
+    .tag.g2 { color: var(--g2); border-color: var(--g2); }
+    .tag.g3 { color: var(--g3); border-color: var(--g3); }
+    .tag.sm { padding: 1px 6px; font-size: 11px; margin-right: 7px; vertical-align: 2px; }
+
+    /* 아직 안 채운 칸 안내 — 오류가 아니므로 붉은색을 쓰지 않습니다 */
+    .notice {
+      margin-top: 16px;
+      padding: 16px 16px 14px;
+      border: 2px solid var(--line);
+      background: var(--paper-warm);
+      font-family: var(--font-ui);
+      color: var(--ink-mid);
+    }
+    .notice-head {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: .02em;
+    }
+    .notice ul { margin: 0; padding-left: 20px; }
+    .notice li { font-size: 15px; color: var(--ink); line-height: 1.9; }
+    .notice-tail {
+      margin: 12px 0 0;
+      padding-top: 11px;
+      border-top: 1px solid var(--rule);
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--ink-soft);
+    }
+
+    /* 확률표 세 줄 고르기 */
+    .slot-tabs { display: flex; max-width: 420px; margin: 14px 0 0; }
+    .slot-tab {
+      flex: 1;
+      min-height: 44px;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-mid);
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .slot-tab + .slot-tab { border-left: 0; }
+    .slot-tab:hover { background: var(--paper-band); }
+    .slot-tab.on { background: var(--gold); border-color: var(--gold); color: var(--paper-in); }
+    .slot-tab:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+
+    footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    /* 넓은 화면 — 마우스 환경이라 입력칸과 카드 여백을 한 단 낮춥니다 */
+    @media (min-width: 920px) {
+      input[type="text"], select { min-height: 36px; font-size: 17px; padding: 5px 10px; }
+      select { font-size: 14px; }
+      .card { padding: 12px 14px 13px; }
+      .field { margin-top: 8px; }
+      .seg { margin-top: 8px; }
+      .seg button { min-height: 36px; font-size: 14px; }
+      .btn { min-height: 38px; padding: 6px 16px; }
+      .h2-tools .btn { min-height: 30px; padding: 3px 12px; }
+      .slot-tab { min-height: 36px; }
+    }
+
+    /* 좁은 화면 — 시뮬 창과 숫자칸을 한 줄로 쌓습니다 */
+    @media (max-width: 760px) {
+      .sim { grid-template-columns: 1fr; }
+      .r.kv, .r.cum { grid-template-columns: 1fr; }
+      .r.kv .num, .r.cum .num { text-align: left; }
+      .r.prob { grid-template-columns: 1fr 96px; padding: 7px 4px; }
+      .log .r.hist { grid-template-columns: 50px 56px 1fr; padding: 8px 2px; }
+      .field { grid-template-columns: 1fr 130px 44px; }
+      .field.wide { grid-template-columns: 86px 1fr; }
+      body { padding: 18px 10px 48px; }
+      .cards { gap: 12px; }
+      .panel { padding: 14px 12px 16px; }
+      .r { padding: 10px 6px; }
+    }
+  </style>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="topbar">
+      <a class="home" href="index.html">← 뒤로가기</a>
+      <span class="eyebrow">플래닛 도우미</span>
+    </div>
+
+    <header>
+      <h1>큐브 시뮬레이터</h1>
+      <p class="subtitle">공식 확률표 그대로 큐브를 굴려 보고, 원하는 옵션까지 큐브가 몇 개 드는지 봅니다</p>
+    </header>
+
+    <!-- ========================================================
+         조건
+         ======================================================== -->
+    <div class="cards">
+
+      <div class="card" style="--accent: var(--rose);">
+        <h2>큐브</h2>
+        <p class="fee">등급 상승 레어→에픽 6% · 에픽→유니크 1.8% (두 큐브 같음)</p>
+        <div class="seg" id="cubeSeg">
+          <button type="button" data-cube="m">미라클 큐브</button>
+          <button type="button" data-cube="s">수상한 큐브</button>
+        </div>
+        <div class="field">
+          <label for="price">큐브 1개 가격</label>
+          <input type="text" id="price" inputmode="decimal">
+          <span class="unit">메소</span>
+        </div>
+        <p class="hint">시세는 매일 바뀌어 비워 두었습니다. 넣으면 기대 메소까지 계산합니다.</p>
+      </div>
+
+      <div class="card" style="--accent: var(--g1);">
+        <h2>장비</h2>
+        <p class="fee">부위와 레벨에 따라 뜰 수 있는 옵션이 달라집니다</p>
+        <div class="field wide">
+          <label for="part">장착 부위</label>
+          <select id="part"></select>
+        </div>
+        <div class="field">
+          <label for="level">장비 레벨</label>
+          <input type="text" id="level" inputmode="numeric">
+          <span class="unit">Lv</span>
+        </div>
+        <p class="hint">잠재능력 수치는 레벨 10 단위(반올림) 구간으로 정해집니다 — Lv.105~114는 같은 값.</p>
+      </div>
+
+      <div class="card" style="--accent: var(--g2);">
+        <h2>현재 등급</h2>
+        <p class="fee">1옵은 현재 등급 · 2옵은 10% · 3옵은 1%만 현재 등급, 나머지는 한 단계 아래</p>
+        <div class="seg" id="gradeSeg">
+          <button type="button" data-g="1">레어</button>
+          <button type="button" data-g="2">에픽</button>
+          <button type="button" data-g="3">유니크</button>
+        </div>
+        <p class="hint">등급을 바꾸면 잠재능력 창이 그 등급으로 새로 시작합니다.</p>
+      </div>
+
+      <div class="card" style="--accent: var(--g3);">
+        <h2>목표</h2>
+        <p class="fee">고른 옵션이 1~3줄 어디에 떠도 달성 · 순서 무관</p>
+        <div class="field wide">
+          <label for="tgrade">목표 등급</label>
+          <select id="tgrade">
+            <option value="0">상관없음</option>
+            <option value="2">에픽 이상</option>
+            <option value="3">유니크</option>
+          </select>
+        </div>
+        <div class="field wide">
+          <label for="t1">옵션 1</label>
+          <select id="t1"></select>
+        </div>
+        <div class="field wide">
+          <label for="t2">옵션 2</label>
+          <select id="t2"></select>
+        </div>
+        <div class="field wide">
+          <label for="t3">옵션 3</label>
+          <select id="t3"></select>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================
+         시뮬레이터
+         ======================================================== -->
+    <div class="panel">
+      <h2>잠재능력 굴리기
+        <span class="h2-tools">
+          <button class="btn" id="clearLog" type="button">기록 지우기</button>
+        </span>
+      </h2>
+      <p class="hint">큐브를 쓸 때마다 먼저 등급 상승을 판정하고, 그 등급으로 세 줄을 새로 뽑습니다. 목표를 정해 두면 달성한 줄에 인장을 찍습니다.</p>
+
+      <div class="sim">
+        <div>
+          <div class="potential" id="pot">
+            <div class="head">
+              <span class="gname" id="potGrade">레어</span>
+              <span class="item" id="potItem"></span>
+            </div>
+            <div id="potLines"></div>
+          </div>
+          <div class="cubebtns">
+            <button class="btn accent" id="run1" type="button">큐브 1회</button>
+            <button class="btn" id="run10" type="button">10회</button>
+            <button class="btn" id="run100" type="button">100회</button>
+            <button class="btn" id="run1000" type="button">1000회</button>
+            <button class="btn primary" id="runUntil" type="button">될 때까지</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="stats">
+            <div class="stat"><span class="k">시도</span><span class="v" id="sTries">0<small>회</small></span></div>
+            <div class="stat"><span class="k">사용 메소</span><span class="v" id="sSpent">-</span></div>
+            <div class="stat"><span class="k">등급 상승</span><span class="v" id="sUps">0<small>회</small></span></div>
+            <div class="stat hit"><span class="k">목표 달성</span><span class="v" id="sHits">0<small>회</small></span></div>
+          </div>
+          <div class="log">
+            <h3>최근 기록 <span class="sub" id="logSub">최근 12회</span></h3>
+            <div id="log"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================
+         목표 확률
+         ======================================================== -->
+    <div class="panel">
+      <h2>목표까지 얼마나</h2>
+      <p class="hint">큐브 한 개로 목표를 이룰 확률과, 평균적으로 드는 큐브 수를 공식 확률표로 정확히 계산합니다. 시뮬레이터와 달리 운이 끼지 않습니다.</p>
+      <div id="out"></div>
+    </div>
+
+    <!-- ========================================================
+         확률표
+         ======================================================== -->
+    <div class="panel">
+      <h2>옵션별 확률표</h2>
+      <p class="hint">지금 고른 큐브·등급·부위·레벨에서 각 줄에 어떤 옵션이 몇 %로 뜨는지. 메이플플래닛 공식 확률형 아이템 안내와 같은 숫자입니다.</p>
+      <div class="slot-tabs" role="tablist">
+        <button class="slot-tab on" type="button" data-slot="0">첫 번째</button>
+        <button class="slot-tab" type="button" data-slot="1">두 번째</button>
+        <button class="slot-tab" type="button" data-slot="2">세 번째</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+
+    <footer>
+      확률 출처: 메이플플래닛 공식 확률형 아이템 안내 (<span id="dataDate"></span> 기준) · 입력값은 이 브라우저에 저장됩니다<br>
+      넥슨코리아와 무관한 비공식 팬 페이지입니다
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ==========================================================
+       확률표 — 메이플플래닛 공식 안내(mapleplanet.co.kr/guide/probability)를 옮긴 것.
+       각 옵션: [id, 등급, 가중치, 부위코드, 요구레벨, 글, {자리표: 레벨구간 20칸 값}]
+       등급 0은 '노멀'(2·3옵의 한 단계 아래 풀에만 쓰임), 1 레어, 2 에픽, 3 유니크.
+       ========================================================== */
+    const DATA = {"captured":"2026-05-24","source":"https://mapleplanet.co.kr/guide/probability",
+"s":[
+[1,0,20,0,0,"STR : +#incSTR",{"incSTR":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[2,0,20,0,0,"DEX : +#incDEX",{"incDEX":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[3,0,20,0,0,"INT : +#incINT",{"incINT":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[4,0,20,0,0,"LUK : +#incLUK",{"incLUK":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[5,0,20,0,0,"MaxHP : +#incMHP",{"incMHP":[5,10,15,20,25,30,35,40,45,50,55,60,60,60,60,60,60,60,60,60]}],
+[6,0,20,0,0,"MaxMP : +#incMMP",{"incMMP":[5,10,15,20,25,30,35,40,45,50,55,60,60,60,60,60,60,60,60,60]}],
+[9,0,20,55,0,"이동속도 : +#incSpeed",{"incSpeed":[1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,4,4,4,4,4]}],
+[10,0,20,55,0,"점프력 : +#incJump",{"incJump":[1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,4,4,4,4,4]}],
+[11,0,15,10,0,"공격력 : +#incPAD",{"incPAD":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[12,0,15,10,0,"마력 : +#incMAD",{"incMAD":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[13,0,30,11,0,"물리방어력 : +#incPDD",{"incPDD":[5,10,15,20,25,30,35,40,45,50,55,60,60,60,60,60,60,60,60,60]}],
+[14,0,30,11,0,"마법방어력 : +#incMDD",{"incMDD":[5,10,15,20,25,30,35,40,45,50,55,60,60,60,60,60,60,60,60,60]}],
+[901,0,10,51,0,"피격 시 #prop% 확률로 #time초간 분노를 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[902,0,10,51,0,"피격 시 #prop% 확률로 #time초간 행복을 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[903,0,10,51,0,"피격 시 #prop% 확률로 #time초간 사랑에 빠진다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[904,0,10,51,0,"피격 시 #prop% 확률로 #time초간 격노를 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[905,0,10,51,0,"피격 시 #prop% 확률로 #time초간 감동을 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[10001,1,20,0,0,"STR : +#incSTR",{"incSTR":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10002,1,20,0,0,"DEX : +#incDEX",{"incDEX":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10003,1,20,0,0,"INT : +#incINT",{"incINT":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10004,1,20,0,0,"LUK : +#incLUK",{"incLUK":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10005,1,20,0,0,"MaxHP : +#incMHP",{"incMHP":[10,20,30,40,50,60,70,80,90,100,110,120,120,120,120,120,120,120,120,120]}],
+[10006,1,20,0,0,"MaxMP : +#incMMP",{"incMMP":[10,20,30,40,50,60,70,80,90,100,110,120,120,120,120,120,120,120,120,120]}],
+[10009,1,20,55,0,"이동속도 : +#incSpeed",{"incSpeed":[2,2,2,4,4,4,4,6,6,6,6,8,8,8,8,8,8,8,8,8]}],
+[10010,1,20,55,0,"점프력 : +#incJump",{"incJump":[2,2,2,4,4,4,4,6,6,6,6,8,8,8,8,8,8,8,8,8]}],
+[10011,1,15,10,0,"공격력 : +#incPAD",{"incPAD":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10012,1,15,10,0,"마력 : +#incMAD",{"incMAD":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10013,1,30,11,0,"물리방어력 : +#incPDD",{"incPDD":[10,20,30,40,50,60,70,80,90,100,110,120,120,120,120,120,120,120,120,120]}],
+[10014,1,30,11,0,"마법방어력 : +#incMDD",{"incMDD":[10,20,30,40,50,60,70,80,90,100,110,120,120,120,120,120,120,120,120,120]}],
+[10041,1,3,0,0,"STR : +#incSTRr%",{"incSTRr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10042,1,3,0,0,"DEX : +#incDEXr%",{"incDEXr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10043,1,3,0,0,"INT : +#incINTr%",{"incINTr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10044,1,3,0,0,"LUK : +#incLUKr%",{"incLUKr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10045,1,3,11,0,"MaxHP : +#incMHPr%",{"incMHPr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10046,1,3,11,0,"MaxMP : +#incMMPr%",{"incMMPr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10051,1,3,10,0,"공격력 : +#incPADr%",{"incPADr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10052,1,3,10,0,"마력 : +#incMADr%",{"incMADr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10053,1,5,11,0,"물리방어력 : +#incPDDr%",{"incPDDr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10054,1,5,11,0,"마법방어력 : +#incMDDr%",{"incMDDr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10055,1,3,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]}],
+[10070,1,3,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10081,1,5,0,0,"올스탯 : +#incSTR",{"incSTR":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],"incDEX":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],"incINT":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],"incLUK":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5]}],
+[10151,1,10,40,0,"4초 당 #RecoveryHP의 HP 회복",{"RecoveryHP":[2,4,6,8,10,12,14,16,18,20,22,24,24,24,24,24,24,24,24,24]}],
+[10156,1,10,40,0,"4초 당 #RecoveryMP의 MP 회복",{"RecoveryMP":[2,4,6,8,10,12,14,16,18,20,22,24,24,24,24,24,24,24,24,24]}],
+[10201,1,10,10,0,"공격 시 #prop% 확률로 #HP의 HP 회복",{"prop":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"HP":[10,12,14,16,18,20,22,24,26,28,30,32,32,32,32,32,32,32,32,32]}],
+[10206,1,10,10,0,"공격 시 #prop% 확률로 #MP의 MP 회복",{"prop":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"MP":[10,12,14,16,18,20,22,24,26,28,30,32,32,32,32,32,32,32,32,32]}],
+[10221,1,5,10,10,"공격 시 #prop% 확률로 #level레벨 중독효과 적용",{"attackType":[1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3],"level":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6],"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[10226,1,5,10,10,"공격 시 #prop% 확률로 #level레벨 스턴효과 적용",{"attackType":[1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001,1001],"level":[1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2],"prop":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]}],
+[10231,1,5,10,10,"공격 시 #prop% 확률로 #level레벨 슬로우효과 적용",{"attackType":[1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002],"level":[1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2],"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[10236,1,5,10,10,"공격 시 #prop% 확률로 #level레벨 암흑효과 적용",{"attackType":[1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003,1003],"level":[1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[10241,1,5,10,10,"공격 시 #prop% 확률로 #level레벨 빙결효과 적용",{"attackType":[1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004,1004],"level":[1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2],"prop":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]}],
+[10246,1,5,10,10,"공격 시 #prop% 확률로 #level레벨 봉인효과 적용",{"attackType":[1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005,1005],"level":[1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2],"prop":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]}],
+[10291,1,5,10,30,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[20001,2,20,0,0,"STR : +#incSTR",{"incSTR":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20002,2,20,0,0,"DEX : +#incDEX",{"incDEX":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20003,2,20,0,0,"INT : +#incINT",{"incINT":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20004,2,20,0,0,"LUK : +#incLUK",{"incLUK":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20005,2,20,0,0,"MaxHP : +#incMHP",{"incMHP":[15,30,45,60,75,90,105,120,135,150,165,180,180,180,180,180,180,180,180,180]}],
+[20006,2,20,0,0,"MaxMP : +#incMMP",{"incMMP":[15,30,45,60,75,90,105,120,135,150,165,180,180,180,180,180,180,180,180,180]}],
+[20009,2,20,55,0,"이동속도 : +#incSpeed",{"incSpeed":[4,4,4,6,6,6,6,8,8,8,8,10,10,10,10,10,10,10,10,10]}],
+[20010,2,20,55,0,"점프력 : +#incJump",{"incJump":[4,4,4,6,6,6,6,8,8,8,8,10,10,10,10,10,10,10,10,10]}],
+[20011,2,15,10,0,"공격력 : +#incPAD",{"incPAD":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20012,2,15,10,0,"마력 : +#incMAD",{"incMAD":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20013,2,30,11,0,"물리방어력 : +#incPDD",{"incPDD":[15,30,45,60,75,90,105,120,135,150,165,180,180,180,180,180,180,180,180,180]}],
+[20014,2,30,11,0,"마법방어력 : +#incMDD",{"incMDD":[15,30,45,60,75,90,105,120,135,150,165,180,180,180,180,180,180,180,180,180]}],
+[20041,2,3,0,0,"STR : +#incSTRr%",{"incSTRr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20042,2,3,0,0,"DEX : +#incDEXr%",{"incDEXr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20043,2,3,0,0,"INT : +#incINTr%",{"incINTr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20044,2,3,0,0,"LUK : +#incLUKr%",{"incLUKr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20045,2,3,0,0,"MaxHP : +#incMHPr%",{"incMHPr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20046,2,3,0,0,"MaxMP : +#incMMPr%",{"incMMPr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20051,2,3,10,0,"공격력 : +#incPADr%",{"incPADr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20052,2,3,10,0,"마력 : +#incMADr%",{"incMADr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20053,2,5,11,0,"물리방어력 : +#incPDDr%",{"incPDDr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20054,2,5,11,0,"마법방어력 : +#incMDDr%",{"incMDDr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20055,2,3,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8]}],
+[20070,2,3,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20086,2,2,0,0,"올스탯 : +#incSTRr%",{"incSTRr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3],"incDEXr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3],"incINTr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3],"incLUKr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[20201,2,10,10,0,"공격 시 #prop% 확률로 #HP의 HP 회복",{"prop":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"HP":[20,23,26,29,32,35,38,41,44,47,50,53,53,53,53,53,53,53,53,53]}],
+[20206,2,10,10,0,"공격 시 #prop% 확률로 #MP의 MP 회복",{"prop":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"MP":[20,23,26,29,32,35,38,41,44,47,50,53,53,53,53,53,53,53,53,53]}],
+[20291,2,3,10,50,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[20351,2,0.8,20,0,"피격 시 #prop% 확률로 #ignoreDAM의 데미지 무시",{"prop":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20],"ignoreDAM":[3,5,7,9,11,13,15,17,19,21,23,25,25,25,25,25,25,25,25,25]}],
+[20352,2,0.8,20,0,"피격 시 #prop% 확률로 #ignoreDAM의 데미지 무시",{"prop":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20],"ignoreDAM":[5,8,11,14,17,20,23,26,29,32,35,38,38,38,38,38,38,38,38,38]}],
+[20353,2,0.8,20,0,"피격 시 #prop% 확률로 #ignoreDAM의 데미지 무시",{"prop":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],"ignoreDAM":[7,11,15,19,23,27,31,35,39,43,47,51,51,51,51,51,51,51,51,51]}],
+[20366,2,5,52,0,"피격 후 무적시간 : +#time초",{"time":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[20396,2,5,52,50,"모든 상태이상의 지속시간 : -#time초",{"time":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[20401,2,10,54,0,"몬스터 처치 시 #prop% 확률로 #HP의 HP 회복",{"prop":[15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15],"HP":[40,45,50,55,60,65,70,75,80,85,90,95,95,95,95,95,95,95,95,95]}],
+[20406,2,10,54,0,"몬스터 처치 시 #prop% 확률로 #MP의 MP 회복",{"prop":[15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15],"MP":[40,45,50,55,60,65,70,75,80,85,90,95,95,95,95,95,95,95,95,95]}],
+[30001,3,20,0,0,"STR : +#incSTR",{"incSTR":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30002,3,20,0,0,"DEX : +#incDEX",{"incDEX":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30003,3,20,0,0,"INT : +#incINT",{"incINT":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30004,3,20,0,0,"LUK : +#incLUK",{"incLUK":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30005,3,20,0,0,"MaxHP : +#incMHP",{"incMHP":[20,40,60,80,100,120,140,160,180,200,220,240,240,240,240,240,240,240,240,240]}],
+[30006,3,20,0,0,"MaxMP : +#incMMP",{"incMMP":[20,40,60,80,100,120,140,160,180,200,220,240,240,240,240,240,240,240,240,240]}],
+[30009,3,20,55,0,"이동속도 : +#incSpeed",{"incSpeed":[6,6,6,8,8,8,8,10,10,10,10,12,12,12,12,12,12,12,12,12]}],
+[30010,3,20,55,0,"점프력 : +#incJump",{"incJump":[6,6,6,8,8,8,8,10,10,10,10,12,12,12,12,12,12,12,12,12]}],
+[30011,3,15,10,0,"공격력 : +#incPAD",{"incPAD":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30012,3,15,10,0,"마력 : +#incMAD",{"incMAD":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30013,3,30,11,0,"물리방어력 : +#incPDD",{"incPDD":[20,40,60,80,100,120,140,160,180,200,220,240,240,240,240,240,240,240,240,240]}],
+[30014,3,30,11,0,"마법방어력 : +#incMDD",{"incMDD":[20,40,60,80,100,120,140,160,180,200,220,240,240,240,240,240,240,240,240,240]}],
+[30041,3,3,0,0,"STR : +#incSTRr%",{"incSTRr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30042,3,3,0,0,"DEX : +#incDEXr%",{"incDEXr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30043,3,3,0,0,"INT : +#incINTr%",{"incINTr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30044,3,3,0,0,"LUK : +#incLUKr%",{"incLUKr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30045,3,3,11,0,"MaxHP : +#incMHPr%",{"incMHPr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30046,3,3,11,0,"MaxMP : +#incMMPr%",{"incMMPr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30051,3,3,10,0,"공격력 : +#incPADr%",{"incPADr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30052,3,3,10,0,"마력 : +#incMADr%",{"incMADr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30053,3,5,11,0,"물리방어력 : +#incPDDr%",{"incPDDr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30054,3,5,11,0,"마법방어력 : +#incMDDr%",{"incMDDr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30055,3,3,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30070,3,3,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30086,3,2,0,0,"올스탯 : +#incSTRr%",{"incSTRr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6],"incDEXr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6],"incINTr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6],"incLUKr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[30106,3,2,51,30,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[30107,3,2,51,70,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[30291,3,3,10,50,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[30356,3,5,20,20,"피격 시 #prop% 확률로 데미지의 #ignoreDAMr% 무시",{"prop":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],"ignoreDAMr":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[30357,3,5,20,40,"피격 시 #prop% 확률로 데미지의 #ignoreDAMr% 무시",{"prop":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],"ignoreDAMr":[40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[30366,3,5,52,0,"피격 후 무적시간 : +#time초",{"time":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[30371,3,5,52,0,"피격 시 #prop% 확률로 #time초간 무적",{"prop":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"time":[5,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7]}],
+[30551,3,5,11,0,"HP 회복 아이템 및 회복 스킬 효율 : +#RecoveryUP%",{"RecoveryUP":[10,10,10,20,20,20,20,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[30601,3,2,10,50,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[30602,3,2,10,100,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[30701,3,5,54,20,"공격 시 #prop% 확률로 오토스틸",{"prop":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[30702,3,5,54,40,"공격 시 #prop% 확률로 오토스틸",{"prop":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[31001,3,5,55,70,"<쓸만한 헤이스트> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[31002,3,5,51,70,"<쓸만한 미스틱 도어> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[31003,3,5,54,120,"<쓸만한 샤프 아이즈> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[31004,3,5,53,70,"<쓸만한 하이퍼 바디> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[40001,4,20,0,0,"STR : +#incSTR",{"incSTR":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40002,4,20,0,0,"DEX : +#incDEX",{"incDEX":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40003,4,20,0,0,"INT : +#incINT",{"incINT":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40004,4,20,0,0,"LUK : +#incLUK",{"incLUK":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40005,4,20,0,0,"MaxHP : +#incMHP",{"incMHP":[25,50,75,100,125,150,175,200,225,250,275,300,300,300,300,300,300,300,300,300]}],
+[40006,4,20,0,0,"MaxMP : +#incMMP",{"incMMP":[25,50,75,100,125,150,175,200,225,250,275,300,300,300,300,300,300,300,300,300]}],
+[40009,4,20,55,0,"이동속도 : +#incSpeed",{"incSpeed":[8,8,8,10,10,10,10,12,12,12,12,14,14,14,14,14,14,14,14,14]}],
+[40010,4,20,55,0,"점프력 : +#incJump",{"incJump":[8,8,8,10,10,10,10,12,12,12,12,14,14,14,14,14,14,14,14,14]}],
+[40011,4,15,10,0,"공격력 : +#incPAD",{"incPAD":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40012,4,15,10,0,"마력 : +#incMAD",{"incMAD":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40013,4,30,11,0,"물리방어력 : +#incPDD",{"incPDD":[25,50,75,100,125,150,175,200,225,250,275,300,300,300,300,300,300,300,300,300]}],
+[40014,4,30,11,0,"마법방어력 : +#incMDD",{"incMDD":[25,50,75,100,125,150,175,200,225,250,275,300,300,300,300,300,300,300,300,300]}],
+[40041,4,3,0,0,"STR : +#incSTRr%",{"incSTRr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40042,4,3,0,0,"DEX : +#incDEXr%",{"incDEXr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40043,4,3,0,0,"INT : +#incINTr%",{"incINTr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40044,4,3,0,0,"LUK : +#incLUKr%",{"incLUKr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40045,4,3,11,0,"MaxHP : +#incMHPr%",{"incMHPr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40046,4,3,11,0,"MaxMP : +#incMMPr%",{"incMMPr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40051,4,3,10,0,"공격력 : +#incPADr%",{"incPADr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40052,4,3,10,0,"마력 : +#incMADr%",{"incMADr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40053,4,5,11,0,"물리방어력 : +#incPDDr%",{"incPDDr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40054,4,5,11,0,"마법방어력 : +#incMDDr%",{"incMDDr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40055,4,3,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40056,4,3,54,50,"크리티컬 최소 데미지 : +#incCriticaldamageMin%",{"incCriticaldamageMin":[3,3,6,6,9,9,12,12,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[40057,4,3,54,50,"크리티컬 최대 데미지 : +#incCriticaldamageMax%",{"incCriticaldamageMax":[3,3,6,6,9,9,12,12,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[40070,4,3,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40081,4,5,0,0,"올스탯 : +#incSTR",{"incSTR":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12],"incDEX":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12],"incINT":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12],"incLUK":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40086,4,2,0,0,"올스탯 : +#incSTRr%",{"incSTRr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9],"incDEXr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9],"incINTr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9],"incLUKr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[40106,4,2,51,30,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[40107,4,2,51,70,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[40111,4,3,52,70,"모든 속성 내성 : +#incTerR%",{"incTerR":[5,5,5,5,5,5,5,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[40116,4,3,53,70,"상태 이상 내성 : +#incAsrR%",{"incAsrR":[5,5,5,5,5,5,5,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[40291,4,3,10,50,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35]}],
+[40292,4,3,10,100,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[40356,4,5,20,20,"피격 시 #prop% 확률로 데미지의 #ignoreDAMr% 무시",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"ignoreDAMr":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[40357,4,5,20,40,"피격 시 #prop% 확률로 데미지의 #ignoreDAMr% 무시",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"ignoreDAMr":[40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[40366,4,5,52,0,"피격 후 무적시간 : +#time초",{"time":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[40371,4,5,52,0,"피격 시 #prop% 확률로 #time초간 무적",{"prop":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4],"time":[5,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7]}],
+[40376,4,5,53,0,"#prop% 확률로 받은 피해의 #DAMreflect%를 반사",{"prop":[10,10,10,10,10,20,20,20,20,20,30,30,30,30,30,30,30,30,30,30],"DAMreflect":[20,20,20,35,35,35,35,50,50,50,50,50,50,50,50,50,50,50,50,50]}],
+[40377,4,5,53,0,"#prop% 확률로 받은 피해의 #DAMreflect%를 반사",{"prop":[10,10,10,10,10,20,20,20,20,20,30,30,30,30,30,30,30,30,30,30],"DAMreflect":[30,30,30,50,50,50,50,70,70,70,70,70,70,70,70,70,70,70,70,70]}],
+[40501,4,5,40,0,"모든 스킬의 MP 소모 : -#mpconReduce%",{"mpconReduce":[5,5,5,5,5,10,10,10,10,10,15,15,15,15,15,15,15,15,15,15]}],
+[40502,4,5,40,0,"모든 스킬의 MP 소모 : -#mpconReduce%",{"mpconReduce":[10,10,10,10,10,20,20,20,20,20,30,30,30,30,30,30,30,30,30,30]}],
+[40551,4,5,11,0,"HP 회복 아이템 및 회복 스킬 효율 : +#RecoveryUP%",{"RecoveryUP":[20,20,20,30,30,30,30,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[40556,4,3,51,70,"모든 스킬의 재사용 대기시간 : -#reduceCooltime초",{"reduceCooltime":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[40557,4,3,51,120,"모든 스킬의 재사용 대기시간 : -#reduceCooltime초",{"reduceCooltime":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[40601,4,2,10,50,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[40602,4,2,10,100,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35]}],
+[40603,4,2,10,100,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[40650,4,5,40,0,"메소 획득량 : +#incMesoProp%",{"incMesoProp":[10,10,10,15,15,15,15,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[40656,4,5,40,0,"아이템 획득확률 : +#incRewardProp%",{"incRewardProp":[10,10,10,15,15,15,15,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[40701,4,5,54,20,"공격 시 #prop% 확률로 오토스틸",{"prop":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[40702,4,5,54,40,"공격 시 #prop% 확률로 오토스틸",{"prop":[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]}],
+[40703,4,5,54,60,"공격 시 #prop% 확률로 오토스틸",{"prop":[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7]}],
+[41005,4,5,55,70,"<쓸만한 컴뱃 오더스> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[41006,4,5,51,120,"<쓸만한 어드밴스드 블레스> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[41007,4,5,54,120,"<쓸만한 윈드 부스터> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}]
+],
+"m":[
+[1,0,10,0,0,"STR : +#incSTR",{"incSTR":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[2,0,10,0,0,"DEX : +#incDEX",{"incDEX":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[3,0,10,0,0,"INT : +#incINT",{"incINT":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[4,0,10,0,0,"LUK : +#incLUK",{"incLUK":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[9,0,10,55,0,"이동속도 : +#incSpeed",{"incSpeed":[1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,4,4,4,4,4]}],
+[10,0,10,55,0,"점프력 : +#incJump",{"incJump":[1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,4,4,4,4,4]}],
+[11,0,10,10,0,"공격력 : +#incPAD",{"incPAD":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[12,0,10,10,0,"마력 : +#incMAD",{"incMAD":[1,1,2,2,3,3,4,4,5,5,6,6,6,6,6,6,6,6,6,6]}],
+[901,0,10,51,0,"피격 시 #prop% 확률로 #time초간 분노를 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry","angry"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[902,0,10,51,0,"피격 시 #prop% 확률로 #time초간 행복을 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers","cheers"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[903,0,10,51,0,"피격 시 #prop% 확률로 #time초간 사랑에 빠진다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love","love"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[904,0,10,51,0,"피격 시 #prop% 확률로 #time초간 격노를 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze","blaze"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[905,0,10,51,0,"피격 시 #prop% 확률로 #time초간 감동을 느낀다.",{"prop":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],"face":["glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter","glitter"],"time":[10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[10001,1,10,0,0,"STR : +#incSTR",{"incSTR":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10002,1,10,0,0,"DEX : +#incDEX",{"incDEX":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10003,1,10,0,0,"INT : +#incINT",{"incINT":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10004,1,10,0,0,"LUK : +#incLUK",{"incLUK":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10009,1,10,55,0,"이동속도 : +#incSpeed",{"incSpeed":[2,2,2,4,4,4,4,6,6,6,6,8,8,8,8,8,8,8,8,8]}],
+[10010,1,10,55,0,"점프력 : +#incJump",{"incJump":[2,2,2,4,4,4,4,6,6,6,6,8,8,8,8,8,8,8,8,8]}],
+[10011,1,10,10,0,"공격력 : +#incPAD",{"incPAD":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10012,1,10,10,0,"마력 : +#incMAD",{"incMAD":[2,2,4,4,6,6,8,8,10,10,12,12,12,12,12,12,12,12,12,12]}],
+[10041,1,10,0,0,"STR : +#incSTRr%",{"incSTRr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10042,1,10,0,0,"DEX : +#incDEXr%",{"incDEXr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10043,1,10,0,0,"INT : +#incINTr%",{"incINTr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10044,1,10,0,0,"LUK : +#incLUKr%",{"incLUKr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10045,1,12,11,0,"MaxHP : +#incMHPr%",{"incMHPr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10046,1,12,11,0,"MaxMP : +#incMMPr%",{"incMMPr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10051,1,10,10,0,"공격력 : +#incPADr%",{"incPADr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10052,1,10,10,0,"마력 : +#incMADr%",{"incMADr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10055,1,10,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]}],
+[10070,1,12,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[10081,1,10,0,0,"올스탯 : +#incSTR",{"incSTR":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],"incDEX":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],"incINT":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5],"incLUK":[1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5]}],
+[10291,1,10,10,30,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[20001,2,10,0,0,"STR : +#incSTR",{"incSTR":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20002,2,10,0,0,"DEX : +#incDEX",{"incDEX":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20003,2,10,0,0,"INT : +#incINT",{"incINT":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20004,2,10,0,0,"LUK : +#incLUK",{"incLUK":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20009,2,10,55,0,"이동속도 : +#incSpeed",{"incSpeed":[4,4,4,6,6,6,6,8,8,8,8,10,10,10,10,10,10,10,10,10]}],
+[20010,2,10,55,0,"점프력 : +#incJump",{"incJump":[4,4,4,6,6,6,6,8,8,8,8,10,10,10,10,10,10,10,10,10]}],
+[20011,2,10,10,0,"공격력 : +#incPAD",{"incPAD":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20012,2,10,10,0,"마력 : +#incMAD",{"incMAD":[4,4,6,6,8,8,10,10,12,12,14,14,14,14,14,14,14,14,14,14]}],
+[20041,2,10,0,0,"STR : +#incSTRr%",{"incSTRr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20042,2,10,0,0,"DEX : +#incDEXr%",{"incDEXr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20043,2,10,0,0,"INT : +#incINTr%",{"incINTr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20044,2,10,0,0,"LUK : +#incLUKr%",{"incLUKr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20045,2,12,0,0,"MaxHP : +#incMHPr%",{"incMHPr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20046,2,12,0,0,"MaxMP : +#incMMPr%",{"incMMPr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20051,2,10,10,0,"공격력 : +#incPADr%",{"incPADr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20052,2,10,10,0,"마력 : +#incMADr%",{"incMADr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20055,2,10,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8]}],
+[20070,2,12,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[20086,2,10,0,0,"올스탯 : +#incSTRr%",{"incSTRr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3],"incDEXr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3],"incINTr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3],"incLUKr":[1,1,1,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[20291,2,10,10,50,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[20351,2,8,20,0,"피격 시 #prop% 확률로 #ignoreDAM의 데미지 무시",{"prop":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20],"ignoreDAM":[3,5,7,9,11,13,15,17,19,21,23,25,25,25,25,25,25,25,25,25]}],
+[20352,2,8,20,0,"피격 시 #prop% 확률로 #ignoreDAM의 데미지 무시",{"prop":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20],"ignoreDAM":[5,8,11,14,17,20,23,26,29,32,35,38,38,38,38,38,38,38,38,38]}],
+[20353,2,8,20,0,"피격 시 #prop% 확률로 #ignoreDAM의 데미지 무시",{"prop":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],"ignoreDAM":[7,11,15,19,23,27,31,35,39,43,47,51,51,51,51,51,51,51,51,51]}],
+[20366,2,10,52,0,"피격 후 무적시간 : +#time초",{"time":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[20396,2,10,52,50,"모든 상태이상의 지속시간 : -#time초",{"time":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[30001,3,10,0,0,"STR : +#incSTR",{"incSTR":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30002,3,10,0,0,"DEX : +#incDEX",{"incDEX":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30003,3,10,0,0,"INT : +#incINT",{"incINT":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30004,3,10,0,0,"LUK : +#incLUK",{"incLUK":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30009,3,10,55,0,"이동속도 : +#incSpeed",{"incSpeed":[6,6,6,8,8,8,8,10,10,10,10,12,12,12,12,12,12,12,12,12]}],
+[30010,3,10,55,0,"점프력 : +#incJump",{"incJump":[6,6,6,8,8,8,8,10,10,10,10,12,12,12,12,12,12,12,12,12]}],
+[30011,3,10,10,0,"공격력 : +#incPAD",{"incPAD":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30012,3,10,10,0,"마력 : +#incMAD",{"incMAD":[6,6,8,8,10,10,12,12,14,14,16,16,16,16,16,16,16,16,16,16]}],
+[30041,3,10,0,0,"STR : +#incSTRr%",{"incSTRr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30042,3,10,0,0,"DEX : +#incDEXr%",{"incDEXr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30043,3,10,0,0,"INT : +#incINTr%",{"incINTr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30044,3,10,0,0,"LUK : +#incLUKr%",{"incLUKr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30045,3,12,11,0,"MaxHP : +#incMHPr%",{"incMHPr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30046,3,12,11,0,"MaxMP : +#incMMPr%",{"incMMPr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30051,3,10,10,0,"공격력 : +#incPADr%",{"incPADr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30052,3,10,10,0,"마력 : +#incMADr%",{"incMADr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30055,3,10,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30070,3,12,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[30086,3,10,0,0,"올스탯 : +#incSTRr%",{"incSTRr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6],"incDEXr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6],"incINTr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6],"incLUKr":[2,2,2,4,4,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6]}],
+[30106,3,10,51,30,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[30107,3,10,51,70,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[30291,3,10,10,50,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[30366,3,10,52,0,"피격 후 무적시간 : +#time초",{"time":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[30371,3,10,52,0,"피격 시 #prop% 확률로 #time초간 무적",{"prop":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"time":[5,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7]}],
+[30601,3,12,10,50,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[30602,3,12,10,100,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[31001,3,6,55,70,"<쓸만한 헤이스트> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[31002,3,6,51,70,"<쓸만한 미스틱 도어> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[31003,3,6,54,120,"<쓸만한 샤프 아이즈> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[31004,3,6,53,70,"<쓸만한 하이퍼 바디> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[40001,4,10,0,0,"STR : +#incSTR",{"incSTR":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40002,4,10,0,0,"DEX : +#incDEX",{"incDEX":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40003,4,10,0,0,"INT : +#incINT",{"incINT":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40004,4,10,0,0,"LUK : +#incLUK",{"incLUK":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40009,4,10,55,0,"이동속도 : +#incSpeed",{"incSpeed":[8,8,8,10,10,10,10,12,12,12,12,14,14,14,14,14,14,14,14,14]}],
+[40010,4,10,55,0,"점프력 : +#incJump",{"incJump":[8,8,8,10,10,10,10,12,12,12,12,14,14,14,14,14,14,14,14,14]}],
+[40011,4,10,10,0,"공격력 : +#incPAD",{"incPAD":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40012,4,10,10,0,"마력 : +#incMAD",{"incMAD":[8,8,10,10,12,12,14,14,16,16,18,18,18,18,18,18,18,18,18,18]}],
+[40041,4,10,0,0,"STR : +#incSTRr%",{"incSTRr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40042,4,10,0,0,"DEX : +#incDEXr%",{"incDEXr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40043,4,10,0,0,"INT : +#incINTr%",{"incINTr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40044,4,10,0,0,"LUK : +#incLUKr%",{"incLUKr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40045,4,12,11,0,"MaxHP : +#incMHPr%",{"incMHPr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40046,4,12,11,0,"MaxMP : +#incMMPr%",{"incMMPr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40051,4,10,10,0,"공격력 : +#incPADr%",{"incPADr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40052,4,10,10,0,"마력 : +#incMADr%",{"incMADr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40055,4,10,10,0,"크리티컬 확률 : +#incCr%",{"incCr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40056,4,10,54,50,"크리티컬 최소 데미지 : +#incCriticaldamageMin%",{"incCriticaldamageMin":[3,3,6,6,9,9,12,12,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[40057,4,10,54,50,"크리티컬 최대 데미지 : +#incCriticaldamageMax%",{"incCriticaldamageMax":[3,3,6,6,9,9,12,12,15,15,15,15,15,15,15,15,15,15,15,15]}],
+[40070,4,12,10,0,"총 데미지 : +#incDAMr%",{"incDAMr":[6,6,6,9,9,9,9,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40081,4,10,0,0,"올스탯 : +#incSTR",{"incSTR":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12],"incDEX":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12],"incINT":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12],"incLUK":[4,4,4,8,8,8,8,12,12,12,12,12,12,12,12,12,12,12,12,12]}],
+[40086,4,10,0,0,"올스탯 : +#incSTRr%",{"incSTRr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9],"incDEXr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9],"incINTr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9],"incLUKr":[3,3,3,6,6,6,6,9,9,9,9,9,9,9,9,9,9,9,9,9]}],
+[40106,4,10,51,30,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[40107,4,10,51,70,"모든 스킬레벨 : +#incAllskill",{"incAllskill":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[40111,4,10,52,70,"모든 속성 내성 : +#incTerR%",{"incTerR":[5,5,5,5,5,5,5,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[40116,4,10,53,70,"상태 이상 내성 : +#incAsrR%",{"incAsrR":[5,5,5,5,5,5,5,10,10,10,10,10,10,10,10,10,10,10,10,10]}],
+[40291,4,10,10,50,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35]}],
+[40292,4,10,10,100,"공격 시 몬스터의 방어율 #ignoreTargetDEF% 무시",{"ignoreTargetDEF":[40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[40366,4,10,52,0,"피격 후 무적시간 : +#time초",{"time":[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]}],
+[40371,4,10,52,0,"피격 시 #prop% 확률로 #time초간 무적",{"prop":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4],"time":[5,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7]}],
+[40376,4,10,53,0,"#prop% 확률로 받은 피해의 #DAMreflect%를 반사",{"prop":[10,10,10,10,10,20,20,20,20,20,30,30,30,30,30,30,30,30,30,30],"DAMreflect":[20,20,20,35,35,35,35,50,50,50,50,50,50,50,50,50,50,50,50,50]}],
+[40377,4,10,53,0,"#prop% 확률로 받은 피해의 #DAMreflect%를 반사",{"prop":[10,10,10,10,10,20,20,20,20,20,30,30,30,30,30,30,30,30,30,30],"DAMreflect":[30,30,30,50,50,50,50,70,70,70,70,70,70,70,70,70,70,70,70,70]}],
+[40501,4,10,40,0,"모든 스킬의 MP 소모 : -#mpconReduce%",{"mpconReduce":[5,5,5,5,5,10,10,10,10,10,15,15,15,15,15,15,15,15,15,15]}],
+[40502,4,10,40,0,"모든 스킬의 MP 소모 : -#mpconReduce%",{"mpconReduce":[10,10,10,10,10,20,20,20,20,20,30,30,30,30,30,30,30,30,30,30]}],
+[40556,4,10,51,70,"모든 스킬의 재사용 대기시간 : -#reduceCooltime초",{"reduceCooltime":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[40557,4,10,51,120,"모든 스킬의 재사용 대기시간 : -#reduceCooltime초",{"reduceCooltime":[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]}],
+[40601,4,12,10,50,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]}],
+[40602,4,12,10,100,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35,35]}],
+[40603,4,12,10,100,"보스 공격 시 데미지 : +#incDAMr%",{"boss":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"incDAMr":[40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40]}],
+[40650,4,10,40,0,"메소 획득량 : +#incMesoProp%",{"incMesoProp":[10,10,10,15,15,15,15,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[40656,4,10,40,0,"아이템 획득확률 : +#incRewardProp%",{"incRewardProp":[10,10,10,15,15,15,15,20,20,20,20,20,20,20,20,20,20,20,20,20]}],
+[41005,4,6,55,70,"<쓸만한 컴뱃 오더스> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[41006,4,6,51,120,"<쓸만한 어드밴스드 블레스> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}],
+[41007,4,6,54,120,"<쓸만한 윈드 부스터> 스킬 사용 가능",{"level":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]}]
+]};
+
+    const UP   = { 1: 0.06, 2: 0.018 };   // 등급 상승 확률 (레어→에픽, 에픽→유니크)
+    const TIER = [1, 0.10, 0.01];          // 줄마다 '현재 등급' 풀에서 뽑힐 확률, 나머지는 한 단계 아래
+    const GRADE = { 0: '노멀', 1: '레어', 2: '에픽', 3: '유니크' };
+    const CUBE  = { m: '미라클 큐브', s: '수상한 큐브' };
+    const UNTIL_CAP = 300000;              // '될 때까지' 상한 — 브라우저가 멈추지 않게
+
+    const PARTS = [
+      { key: 'weapon',   name: '무기' },
+      { key: 'longcoat', name: '한벌옷' },
+      { key: 'coat',     name: '상의' },
+      { key: 'pants',    name: '하의' },
+      { key: 'cap',      name: '모자' },
+      { key: 'glove',    name: '장갑' },
+      { key: 'shoes',    name: '신발' },
+      { key: 'shield',   name: '방패' },
+      { key: 'cape',     name: '망토' },
+      { key: 'face',     name: '얼굴장식' },
+      { key: 'eye',      name: '눈장식' },
+      { key: 'earrings', name: '귀고리' },
+      { key: 'pendant',  name: '펜던트' },
+      { key: 'belt',     name: '벨트' },
+      { key: 'ring',     name: '반지' }
+    ];
+    const ACC = ['face', 'eye', 'earrings', 'pendant', 'belt', 'ring'];
+
+    // 부위코드 → 이 부위에 뜨는가. 공식 조회와 대조해 맞춘 매핑입니다.
+    function typeOk(t, p) {
+      switch (t) {
+        case 0:  return true;
+        case 10: return p === 'weapon';
+        case 11: return p !== 'weapon';
+        case 20: return p === 'longcoat' || p === 'pants' || p === 'coat';
+        case 40: return ACC.indexOf(p) >= 0;
+        case 51: return p === 'cap';
+        case 52: return p === 'longcoat' || p === 'coat';
+        case 53: return p === 'longcoat' || p === 'pants';
+        case 54: return p === 'glove';
+        case 55: return p === 'shoes';
+      }
+      return false;
+    }
+
+    // 장비 레벨 → 수치 구간 (10 단위 반올림, 1~20)
+    function band(level) {
+      return Math.max(1, Math.min(20, Math.round(level / 10)));
+    }
+
+    // 데이터 행을 다루기 쉬운 객체로
+    function unpack(rows) {
+      return rows.map(function (r) {
+        return { id: r[0], g: r[1], w: r[2], t: r[3], L: r[4], pat: r[5], vals: r[6] };
+      });
+    }
+    const POOL_ALL = { m: unpack(DATA.m), s: unpack(DATA.s) };
+
+    // 자리표를 레벨 구간 값으로 채운 글
+    function render(o, b) {
+      return o.pat.replace(/#(\w+)/g, function (_, k) {
+        return o.vals[k] ? String(o.vals[k][b - 1]) : '?';
+      });
+    }
+
+    /* ==========================================================
+       숫자 도우미
+       ========================================================== */
+    const $ = function (id) { return document.getElementById(id); };
+
+    function fmt(v, digits) {
+      return v.toLocaleString('ko-KR', {
+        minimumFractionDigits: digits || 0,
+        maximumFractionDigits: digits || 0
+      });
+    }
+    function pct(p) { return fmt(p * 100, 5) + '%'; }
+    function pctShort(p) {
+      const v = p * 100;
+      return (v >= 10 ? fmt(v, 1) : v >= 1 ? fmt(v, 2) : fmt(v, 4)) + '%';
+    }
+    function meso(v) {
+      const s = fmt(Math.round(v)) + '메소';
+      const a = Math.abs(v);
+      if (a >= 1e8) return s + ' (' + (v / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '억)';
+      if (a >= 1e4) return s + ' (' + (v / 1e4).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '만)';
+      return s;
+    }
+    function num(el) {
+      const raw = el.value.replace(/[,\s]/g, '');
+      if (raw === '') return 0;
+      const v = Number(raw);
+      return isFinite(v) ? v : NaN;
+    }
+
+    /* ==========================================================
+       상태
+       ========================================================== */
+    const STORE_KEY = 'cube-sim-v1';
+
+    const st = {
+      cube: 'm', part: 'weapon', level: 120, grade: 1,
+      price: '', tgrade: 0, targets: ['', '', ''],
+      slot: 0,
+      // 시뮬 기록
+      lines: null, tries: 0, ups: 0, hits: 0, log: []
+    };
+
+    /* ==========================================================
+       풀 — 큐브·등급·부위·레벨에서 뽑힐 수 있는 옵션과 확률
+       ========================================================== */
+    const poolCache = {};
+
+    // 한 등급의 풀. 각 항목에 확률 p (가중치 ÷ 합)를 붙입니다.
+    function pool(g) {
+      const b = band(st.level);
+      const key = st.cube + '|' + g + '|' + st.part + '|' + b + '|' + st.level;
+      if (poolCache[key]) return poolCache[key];
+
+      const list = POOL_ALL[st.cube].filter(function (o) {
+        return o.g === g && o.w > 0 && typeOk(o.t, st.part) && st.level >= o.L;
+      });
+      const sum = list.reduce(function (s, o) { return s + o.w; }, 0);
+      const out = list.map(function (o) {
+        return { o: o, g: g, text: render(o, b), pat: o.pat, p: sum > 0 ? o.w / sum : 0 };
+      });
+      poolCache[key] = out;
+      return out;
+    }
+
+    // 줄 i(0~2)의 뽑기 분포 — 현재 등급 풀과 한 단계 아래 풀을 섞은 것
+    function slotDist(g, i) {
+      const hi = pool(g).map(function (e) { return { e: e, p: e.p * TIER[i] }; });
+      if (TIER[i] === 1) return hi;
+      const lo = pool(g - 1).map(function (e) { return { e: e, p: e.p * (1 - TIER[i]) }; });
+      return hi.concat(lo);
+    }
+
+    function pick(dist) {
+      let r = Math.random();
+      for (let i = 0; i < dist.length; i++) {
+        r -= dist[i].p;
+        if (r < 0) return dist[i].e;
+      }
+      return dist[dist.length - 1].e;
+    }
+
+    /* ==========================================================
+       목표
+       ========================================================== */
+    // 고른 목표를 판정 함수 목록으로. 't:글' 은 그 글 그대로, 'p:자리표글' 은 수치 무관.
+    function targetList() {
+      return st.targets.filter(function (v) { return v; }).map(function (v) {
+        const kind = v.slice(0, 1), body = v.slice(2);
+        return {
+          v: v,
+          label: kind === 'p' ? groupLabel(body) : body,
+          test: kind === 'p'
+            ? function (e) { return e.pat === body; }
+            : function (e) { return e.text === body; }
+        };
+      });
+    }
+
+    function groupLabel(pat) {
+      return pat.replace(/#\w+/g, '?') + ' (수치 무관)';
+    }
+
+    // 세 줄에 목표를 서로 다른 줄로 배정할 수 있는가 (목표 ≤ 3개)
+    function covers(masks, k) {
+      if (k === 0) return true;
+      const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+      for (let pi = 0; pi < perms.length; pi++) {
+        let ok = true;
+        for (let t = 0; t < k; t++) {
+          if (!(masks[perms[pi][t]] & (1 << t))) { ok = false; break; }
+        }
+        if (ok) return true;
+      }
+      return false;
+    }
+
+    function maskOf(e, targets) {
+      let m = 0;
+      targets.forEach(function (t, i) { if (t.test(e)) m |= 1 << i; });
+      return m;
+    }
+
+    // 지금 줄들이 목표를 이뤘는가 → 달성한 줄 번호 목록 (없으면 null)
+    function checkHit(lines, grade, targets) {
+      if (st.tgrade && grade < st.tgrade) return null;
+      const k = targets.length;
+      if (k === 0) return st.tgrade ? [] : null;
+      const masks = lines.map(function (e) { return maskOf(e, targets); });
+      if (!covers(masks, k)) return null;
+      const hit = [];
+      lines.forEach(function (e, i) { if (masks[i]) hit.push(i); });
+      return hit;
+    }
+
+    /* ==========================================================
+       해석 — 등급 g에서 옵션을 뽑았을 때 목표를 이룰 확률 q(g)
+       ========================================================== */
+    function qGrade(g, targets) {
+      if (st.tgrade && g < st.tgrade) return 0;
+      const k = targets.length;
+      if (k === 0) return 1;
+
+      // 줄마다 '어느 목표를 만족하는가' 비트 묶음별 확률
+      const slots = [0, 1, 2].map(function (i) {
+        const acc = {};
+        slotDist(g, i).forEach(function (d) {
+          const m = maskOf(d.e, targets);
+          acc[m] = (acc[m] || 0) + d.p;
+        });
+        return acc;
+      });
+
+      let q = 0;
+      for (const a in slots[0]) for (const b in slots[1]) for (const c in slots[2]) {
+        if (covers([Number(a), Number(b), Number(c)], k)) {
+          q += slots[0][a] * slots[1][b] * slots[2][c];
+        }
+      }
+      return q;
+    }
+
+    // 현재 등급에서 시작해 목표까지 드는 큐브 수의 평균과 누적 분포
+    function expectation(targets) {
+      const q = { 1: qGrade(1, targets), 2: qGrade(2, targets), 3: qGrade(3, targets) };
+      const u = { 1: UP[1], 2: UP[2], 3: 0 };
+
+      // 큐브 하나로 바로 이룰 확률 (등급 상승을 포함)
+      const perCube = {};
+      [1, 2, 3].forEach(function (g) {
+        perCube[g] = (1 - u[g]) * q[g] + u[g] * (g < 3 ? q[g + 1] : 0);
+      });
+
+      // 평균 — 위 등급부터 거꾸로
+      const E = {};
+      E[3] = q[3] > 0 ? 1 / q[3] : Infinity;
+      [2, 1].forEach(function (g) {
+        const stay = (1 - u[g]) * (1 - q[g]);
+        const upFail = u[g] * (1 - q[g + 1]);
+        E[g] = (1 + upFail * E[g + 1]) / (1 - stay);
+        if (!isFinite(E[g + 1]) && upFail > 0) E[g] = Infinity;
+      });
+
+      // 누적 분포 — N개 안에 이룰 확률을 걸어가며 50/90/99% 지점을 찾습니다
+      const want = [0.5, 0.9, 0.99];
+      const at = [null, null, null];
+      let v = { 1: 0, 2: 0, 3: 0, done: 0 };
+      v[st.grade] = 1;
+      if (isFinite(E[st.grade])) {
+        const cap = Math.min(5000000, Math.ceil(E[st.grade] * 60) + 50);
+        for (let n = 1; n <= cap; n++) {
+          const nv = { 1: 0, 2: 0, 3: 0, done: v.done };
+          [1, 2, 3].forEach(function (g) {
+            if (!v[g]) return;
+            nv.done += v[g] * perCube[g];
+            nv[g] += v[g] * (1 - u[g]) * (1 - q[g]);
+            if (g < 3) nv[g + 1] += v[g] * u[g] * (1 - q[g + 1]);
+          });
+          v = nv;
+          let all = true;
+          for (let i = 0; i < want.length; i++) {
+            if (at[i] === null && v.done >= want[i]) at[i] = n;
+            if (at[i] === null) all = false;
+          }
+          if (all) break;
+        }
+      }
+
+      return { q: q, perCube: perCube[st.grade], E: E[st.grade], at: at };
+    }
+
+    /* ==========================================================
+       그리기 — 잠재능력 창 · 기록
+       ========================================================== */
+    function partName(key) {
+      for (let i = 0; i < PARTS.length; i++) if (PARTS[i].key === key) return PARTS[i].name;
+      return key;
+    }
+
+    function drawPotential() {
+      const pot = $('pot');
+      pot.style.setProperty('--gc', 'var(--g' + st.grade + ')');
+      $('potGrade').textContent = GRADE[st.grade];
+      $('potItem').textContent = 'Lv.' + st.level + ' ' + partName(st.part) + ' · ' + CUBE[st.cube];
+
+      const box = $('potLines');
+      box.innerHTML = '';
+      const targets = targetList();
+      const hit = st.lines ? checkHit(st.lines, st.grade, targets) : null;
+
+      for (let i = 0; i < 3; i++) {
+        const div = document.createElement('div');
+        const e = st.lines ? st.lines[i] : null;
+        div.className = 'pline' + (e ? ' g' + e.g : '') + (hit && hit.indexOf(i) >= 0 ? ' hit' : '');
+        const idx = document.createElement('span');
+        idx.className = 'idx';
+        idx.textContent = String(i + 1);
+        div.appendChild(idx);
+        const txt = document.createElement('span');
+        if (e) {
+          txt.textContent = e.text;
+        } else {
+          txt.className = 'empty';
+          txt.textContent = '큐브를 써서 굴려 보세요';
+        }
+        div.appendChild(txt);
+        box.appendChild(div);
+      }
+    }
+
+    function drawStats() {
+      $('sTries').innerHTML = fmt(st.tries) + '<small>회</small>';
+      const price = num($('price'));
+      $('sSpent').textContent = price > 0 ? meso(st.tries * price) : '-';
+      $('sUps').innerHTML = fmt(st.ups) + '<small>회</small>';
+      $('sHits').innerHTML = fmt(st.hits) + '<small>회</small>';
+
+      const log = $('log');
+      log.innerHTML = '';
+      if (!st.log.length) {
+        const p = document.createElement('p');
+        p.className = 'r dim';
+        p.style.fontFamily = 'var(--font-ui)';
+        p.textContent = '아직 큐브를 쓰지 않았습니다.';
+        log.appendChild(p);
+        return;
+      }
+      st.log.forEach(function (h) {
+        const row = document.createElement('div');
+        row.className = 'r hist' + (h.hit ? ' hit' : '');
+        const n = document.createElement('span');
+        n.className = 'num';
+        n.style.textAlign = 'left';
+        n.textContent = '#' + fmt(h.n);
+        row.appendChild(n);
+        const g = document.createElement('span');
+        g.innerHTML = (h.up ? '<span class="seal">UP</span>' : '') + '<span class="tag sm g' + h.g + '">' + GRADE[h.g] + '</span>';
+        row.appendChild(g);
+        const ls = document.createElement('span');
+        ls.className = 'lines';
+        h.lines.forEach(function (e, i) {
+          const s = document.createElement('span');
+          s.className = 'g' + e.g;
+          s.textContent = (i + 1) + ' ' + e.text;
+          ls.appendChild(s);
+        });
+        if (h.hit) {
+          const s = document.createElement('span');
+          s.innerHTML = '<span class="seal">목표 달성</span>';
+          ls.appendChild(s);
+        }
+        row.appendChild(ls);
+        log.appendChild(row);
+      });
+    }
+
+    /* ==========================================================
+       큐브 쓰기
+       ========================================================== */
+    function useCube(targets) {
+      let up = false;
+      if (st.grade < 3 && Math.random() < UP[st.grade]) { st.grade++; up = true; st.ups++; }
+      const lines = [0, 1, 2].map(function (i) { return pick(slotDist(st.grade, i)); });
+      st.lines = lines;
+      st.tries++;
+      const hit = checkHit(lines, st.grade, targets);
+      if (hit) st.hits++;
+      st.log.unshift({ n: st.tries, g: st.grade, up: up, lines: lines, hit: !!hit });
+      if (st.log.length > 12) st.log.length = 12;
+      return !!hit;
+    }
+
+    function run(n) {
+      const targets = targetList();
+      for (let i = 0; i < n; i++) useCube(targets);
+      drawPotential();
+      drawStats();
+      save();
+    }
+
+    function runUntil() {
+      const targets = targetList();
+      if (!targets.length && !st.tgrade) {
+        flash($('runUntil'), '목표를 먼저 고르세요');
+        return;
+      }
+      // 이미 이룬 상태면 한 번은 더 굴립니다
+      let i = 0, hit = false;
+      while (i < UNTIL_CAP) {
+        i++;
+        if (useCube(targets)) { hit = true; break; }
+      }
+      drawPotential();
+      drawStats();
+      save();
+      if (!hit) flash($('runUntil'), fmt(UNTIL_CAP) + '개를 써도 안 떴습니다');
+      else flash($('runUntil'), fmt(i) + '개 만에 달성');
+    }
+
+    function flash(btn, text) {
+      const old = btn.textContent;
+      btn.textContent = text;
+      btn.disabled = true;
+      setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 1600);
+    }
+
+    function resetSim() {
+      st.lines = null; st.tries = 0; st.ups = 0; st.hits = 0; st.log = [];
+    }
+
+    /* ==========================================================
+       목표 확률 패널
+       ========================================================== */
+    function row(cls, parts) {
+      const div = document.createElement('div');
+      div.className = 'r ' + cls;
+      parts.forEach(function (p) {
+        const span = document.createElement('span');
+        span.className = p.cls || 'num';
+        span.innerHTML = p.html !== undefined ? p.html : String(p.text);
+        div.appendChild(span);
+      });
+      return div;
+    }
+
+    const NUMERALS = ['一', '二', '三', '四', '五', '六', '七'];
+    let sectionNo = 0;
+
+    function section(title, sub) {
+      const s = document.createElement('div');
+      s.className = 'section';
+      const h = document.createElement('h3');
+      h.className = 'sec';
+      const no = document.createElement('span');
+      no.className = 'no';
+      no.textContent = NUMERALS[sectionNo] || String(sectionNo + 1);
+      sectionNo++;
+      h.appendChild(no);
+      const ttl = document.createElement('span');
+      ttl.textContent = title;
+      h.appendChild(ttl);
+      if (sub) {
+        const em = document.createElement('span');
+        em.className = 'sub';
+        em.textContent = sub;
+        h.appendChild(em);
+      }
+      s.appendChild(h);
+      return s;
+    }
+
+    function drawOut() {
+      const out = $('out');
+      out.innerHTML = '';
+      sectionNo = 0;
+
+      const targets = targetList();
+      if (!targets.length && !st.tgrade) {
+        const box = document.createElement('div');
+        box.className = 'notice';
+        const head = document.createElement('p');
+        head.className = 'notice-head';
+        head.textContent = '목표를 고르면 바로 계산합니다';
+        box.appendChild(head);
+        const ul = document.createElement('ul');
+        ['목표 등급 — 에픽 이상 · 유니크', '목표 옵션 — 최대 3개, 어느 줄에 떠도 됨'].forEach(function (t) {
+          const li = document.createElement('li');
+          li.textContent = t;
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+        const tail = document.createElement('p');
+        tail.className = 'notice-tail';
+        tail.textContent = '예: "보스 공격 시 데미지 (수치 무관)" 하나만 고르면, 유니크까지 올라가 보공이 한 줄이라도 뜰 때까지 평균 몇 개가 드는지 나옵니다.';
+        box.appendChild(tail);
+        out.appendChild(box);
+        return;
+      }
+
+      const r = expectation(targets);
+      const price = num($('price'));
+
+      let s = section('목표', (st.tgrade ? GRADE[st.tgrade] + (st.tgrade === 2 ? ' 이상' : '') + ' · ' : '') + (targets.length ? targets.length + '개 옵션' : '옵션 제한 없음'));
+      targets.forEach(function (t, i) {
+        s.appendChild(row('kv', [{ cls: 'lbl', text: '옵션 ' + (i + 1) }, { cls: 'lbl', text: t.label }]));
+      });
+      out.appendChild(s);
+
+      s = section('큐브 하나로', GRADE[st.grade] + '에서 시작 · 등급 상승 포함');
+      s.appendChild(row('kv best', [
+        { cls: 'lbl', text: '한 번에 달성' },
+        { text: r.perCube > 0 ? pct(r.perCube) + '   (' + fmt(1 / r.perCube, 1) + '개 중 1개꼴)' : '0% — 지금 등급으로는 불가능, 등급이 올라야 합니다' }
+      ]));
+      [1, 2, 3].forEach(function (g) {
+        s.appendChild(row('dim kv', [
+          { cls: 'lbl', text: GRADE[g] + '에서 뽑을 때' },
+          { text: r.q[g] > 0 ? pct(r.q[g]) : '0%' }
+        ]));
+      });
+      out.appendChild(s);
+
+      s = section('평균 큐브 수', GRADE[st.grade] + '에서 시작해 달성할 때까지');
+      if (!isFinite(r.E)) {
+        s.appendChild(row('kv bad', [{ cls: 'lbl', text: '평균' }, { text: '이 조건으로는 뜨지 않습니다 — 부위·레벨·등급에 그 옵션이 없습니다' }]));
+      } else {
+        s.appendChild(row('kv best', [
+          { cls: 'lbl', text: '평균' },
+          { text: fmt(r.E, 1) + '개' + (price > 0 ? '   ·   ' + meso(r.E * price) : '') }
+        ]));
+        const names = ['10명 중 5명은', '10명 중 9명은', '100명 중 99명은'];
+        r.at.forEach(function (n, i) {
+          s.appendChild(row('cum', [
+            { cls: 'lbl', text: names[i] },
+            { text: n === null ? '계산 범위 밖' : fmt(n) + '개 안에 달성' + (price > 0 ? '   (' + meso(n * price) + ')' : '') }
+          ]));
+        });
+        s.appendChild(row('dim kv', [
+          { cls: 'lbl', text: '읽는 법' },
+          { cls: 'lbl', html: '<span class="sub">평균은 운 나쁜 소수가 끌어올립니다. 절반은 평균보다 훨씬 적게 씁니다.</span>' }
+        ]));
+      }
+      out.appendChild(s);
+    }
+
+    /* ==========================================================
+       확률표 패널
+       ========================================================== */
+    function drawTable() {
+      const tbl = $('tbl');
+      tbl.innerHTML = '';
+      const targets = targetList();
+
+      const i = st.slot;
+      const dist = slotDist(st.grade, i);
+      // 같은 글은 합칩니다 (같은 수치가 되는 옵션이 둘 이상인 경우)
+      const acc = {};
+      const order = [];
+      dist.forEach(function (d) {
+        const k = d.e.g + '|' + d.e.text;
+        if (!acc[k]) { acc[k] = { text: d.e.text, g: d.e.g, p: 0, e: d.e }; order.push(k); }
+        acc[k].p += d.p;
+      });
+      const rows = order.map(function (k) { return acc[k]; });
+      rows.sort(function (a, b) { return b.p - a.p || a.text.localeCompare(b.text, 'ko'); });
+
+      const s = document.createElement('div');
+      s.className = 'section';
+      const h = document.createElement('h3');
+      h.className = 'sec';
+      h.innerHTML = '<span>' + ['첫 번째', '두 번째', '세 번째'][i] + ' 옵션</span>' +
+        '<span class="sub">' + CUBE[st.cube] + ' · ' + GRADE[st.grade] + ' · ' + partName(st.part) + ' Lv.' + st.level +
+        ' · ' + rows.length + '개' +
+        (i > 0 ? ' · ' + GRADE[st.grade] + ' ' + fmt(TIER[i] * 100) + '% / ' + GRADE[st.grade - 1] + ' ' + fmt((1 - TIER[i]) * 100) + '%' : '') +
+        '</span>';
+      s.appendChild(h);
+
+      rows.forEach(function (x) {
+        const isTarget = targets.some(function (t) { return t.test(x.e); });
+        s.appendChild(row('prob' + (x.g < st.grade ? ' low' : '') + (isTarget ? ' target' : ''), [
+          { cls: 'lbl', html: '<span class="tag sm g' + x.g + '">' + GRADE[x.g] + '</span>' + escapeHtml(x.text) },
+          { text: pct(x.p) }
+        ]));
+      });
+      tbl.appendChild(s);
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    /* ==========================================================
+       목표 고르기 목록 — 이 부위·레벨에서 레어~유니크에 뜰 수 있는 옵션 전부
+       ========================================================== */
+    function buildTargetOptions() {
+      const groups = { 1: [], 2: [], 3: [] };
+      const seenText = {};
+      const patVariants = {};   // 자리표글 → 서로 다른 글의 수
+
+      [1, 2, 3].forEach(function (g) {
+        pool(g).forEach(function (e) {
+          if (!patVariants[e.pat]) patVariants[e.pat] = {};
+          patVariants[e.pat][e.text] = true;
+          if (seenText[e.text]) return;
+          seenText[e.text] = true;
+          groups[g].push(e);
+        });
+      });
+
+      const groupPats = Object.keys(patVariants).filter(function (p) {
+        return Object.keys(patVariants[p]).length >= 2;
+      });
+
+      ['t1', 't2', 't3'].forEach(function (id, i) {
+        const sel = $(id);
+        const cur = st.targets[i];
+        sel.innerHTML = '';
+        const none = document.createElement('option');
+        none.value = '';
+        none.textContent = '미지정';
+        sel.appendChild(none);
+
+        if (groupPats.length) {
+          const og = document.createElement('optgroup');
+          og.label = '수치 무관 (어느 수치든)';
+          groupPats.forEach(function (p) {
+            const op = document.createElement('option');
+            op.value = 'p:' + p;
+            op.textContent = groupLabel(p);
+            og.appendChild(op);
+          });
+          sel.appendChild(og);
+        }
+        [1, 2, 3].forEach(function (g) {
+          if (!groups[g].length) return;
+          const og = document.createElement('optgroup');
+          og.label = GRADE[g];
+          groups[g].forEach(function (e) {
+            const op = document.createElement('option');
+            op.value = 't:' + e.text;
+            op.textContent = e.text;
+            og.appendChild(op);
+          });
+          sel.appendChild(og);
+        });
+
+        // 전에 고른 것이 아직 있으면 유지, 없으면 미지정
+        sel.value = cur;
+        if (sel.value !== cur) { sel.value = ''; st.targets[i] = ''; }
+      });
+    }
+
+    /* ==========================================================
+       조건 변경 · 저장
+       ========================================================== */
+    function syncSeg() {
+      Array.prototype.forEach.call($('cubeSeg').querySelectorAll('button'), function (b) {
+        b.classList.toggle('on', b.dataset.cube === st.cube);
+      });
+      Array.prototype.forEach.call($('gradeSeg').querySelectorAll('button'), function (b) {
+        b.classList.toggle('on', Number(b.dataset.g) === st.grade);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.slot-tab'), function (b) {
+        b.classList.toggle('on', Number(b.dataset.slot) === st.slot);
+      });
+    }
+
+    // 조건이 바뀌면 시뮬은 처음부터
+    function onCondition() {
+      resetSim();
+      buildTargetOptions();
+      redraw();
+    }
+
+    function redraw() {
+      syncSeg();
+      drawPotential();
+      drawStats();
+      drawOut();
+      drawTable();
+      save();
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          cube: st.cube, part: st.part, level: st.level, grade: st.grade,
+          price: $('price').value, tgrade: st.tgrade, targets: st.targets, slot: st.slot
+        }));
+      } catch (e) { /* 저장 못 해도 계산은 계속됩니다 */ }
+    }
+
+    function load() {
+      let d = null;
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) d = JSON.parse(raw);
+      } catch (e) { d = null; }
+      if (!d) return;
+      if (d.cube === 'm' || d.cube === 's') st.cube = d.cube;
+      if (PARTS.some(function (p) { return p.key === d.part; })) st.part = d.part;
+      if (typeof d.level === 'number' && d.level >= 1 && d.level <= 200) st.level = d.level;
+      if ([1, 2, 3].indexOf(d.grade) >= 0) st.grade = d.grade;
+      if (typeof d.price === 'string') $('price').value = d.price;
+      if ([0, 2, 3].indexOf(d.tgrade) >= 0) st.tgrade = d.tgrade;
+      if (Array.isArray(d.targets) && d.targets.length === 3) st.targets = d.targets.map(String);
+      if ([0, 1, 2].indexOf(d.slot) >= 0) st.slot = d.slot;
+    }
+
+    /* ==========================================================
+       초기화
+       ========================================================== */
+    // 부위 목록
+    PARTS.forEach(function (p) {
+      const op = document.createElement('option');
+      op.value = p.key;
+      op.textContent = p.name;
+      $('part').appendChild(op);
+    });
+
+    load();
+    $('part').value = st.part;
+    $('level').value = String(st.level);
+    $('tgrade').value = String(st.tgrade);
+    $('dataDate').textContent = DATA.captured;
+
+    $('cubeSeg').addEventListener('click', function (ev) {
+      const b = ev.target.closest('button');
+      if (!b || b.dataset.cube === st.cube) return;
+      st.cube = b.dataset.cube;
+      onCondition();
+    });
+    $('gradeSeg').addEventListener('click', function (ev) {
+      const b = ev.target.closest('button');
+      if (!b || Number(b.dataset.g) === st.grade) return;
+      st.grade = Number(b.dataset.g);
+      onCondition();
+    });
+    $('part').addEventListener('change', function () { st.part = $('part').value; onCondition(); });
+    $('level').addEventListener('input', function () {
+      const v = num($('level'));
+      if (isNaN(v) || v < 1 || v > 200) { $('level').classList.add('bad'); return; }
+      $('level').classList.remove('bad');
+      st.level = Math.round(v);
+      onCondition();
+    });
+    $('price').addEventListener('input', function () {
+      const v = num($('price'));
+      $('price').classList.toggle('bad', isNaN(v));
+      drawStats();
+      drawOut();
+      save();
+    });
+    $('tgrade').addEventListener('change', function () { st.tgrade = Number($('tgrade').value); redraw(); });
+    ['t1', 't2', 't3'].forEach(function (id, i) {
+      $(id).addEventListener('change', function () { st.targets[i] = $(id).value; redraw(); });
+    });
+
+    $('run1').addEventListener('click', function () { run(1); });
+    $('run10').addEventListener('click', function () { run(10); });
+    $('run100').addEventListener('click', function () { run(100); });
+    $('run1000').addEventListener('click', function () { run(1000); });
+    $('runUntil').addEventListener('click', runUntil);
+    $('clearLog').addEventListener('click', function () { resetSim(); redraw(); });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.slot-tab'), function (b) {
+      b.addEventListener('click', function () { st.slot = Number(b.dataset.slot); syncSeg(); drawTable(); save(); });
+    });
+
+    buildTargetOptions();
+    redraw();
+  })();
+  </script>
+</body>
+</html>
