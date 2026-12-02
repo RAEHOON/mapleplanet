@@ -1,0 +1,151 @@
+/* ============================================================
+   플래닛 도우미 — 공통 디자인 (사이드바 프로 앱)
+   모든 페이지가 이 파일을 불러 씁니다. 색·둥글기·글꼴은 여기서만 고칩니다.
+   ============================================================ */
+:root {
+  --bg:          #F8FAFC;
+  --surface:     #FFFFFF;
+  --surface-2:   #F1F5F9;
+  --input-bg:    #FFFFFF;
+  --text:        #0F172A;
+  --text-muted:  #64748B;
+  --text-faint:  #94A3B8;
+  --accent:      #4F46E5;
+  --accent-fg:   #FFFFFF;
+  --accent-soft: #EEF2FF;
+  --accent-text: #4338CA;
+  --danger:      #E11D48;
+  --danger-soft: #FFE4E6;
+  --line-c:      #E2E8F0;
+  --line-soft-c: #F1F5F9;
+  --border:      1px solid var(--line-c);
+  --border-subtle: 1px solid var(--line-soft-c);
+  --radius:      10px;
+  --radius-sm:   8px;
+  --radius-xs:   6px;
+  --shadow:      0 1px 2px rgba(15, 23, 42, .04);
+  --shadow-pop:  0 10px 30px rgba(15, 23, 42, .12);
+  --table-head-bg: #F8FAFC;
+  --highlight-bg:  #EEF2FF;
+
+  /* 뜻이 있는 보조색 */
+  --parcel:  #0EA5E9;
+  --market:  #10B981;
+  --auction: #F59E0B;
+  --cash:    #8B5CF6;
+  --ok:      #16A34A;
+
+  --font: Pretendard, -apple-system, 'Malgun Gothic', system-ui, sans-serif;
+  --side-w: 230px;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+body.app {
+  margin: 0;
+  padding-left: calc(var(--side-w) + 32px);
+  padding-right: 32px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+body.app button, body.app input, body.app select, body.app textarea { font-family: var(--font); }
+
+/* ------------------------------------------------------------
+   사이드바
+   ------------------------------------------------------------ */
+.side {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: var(--side-w);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 14px;
+  background: var(--surface);
+  border-right: var(--border);
+}
+.side-brand {
+  display: block;
+  padding: 8px 8px 14px;
+  margin-bottom: 8px;
+  border-bottom: var(--border);
+  color: var(--text);
+  text-decoration: none;
+}
+.side-brand b { display: block; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+.side-brand span { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); }
+
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .12s, color .12s;
+}
+.side-link svg { flex: none; width: 18px; height: 18px; }
+.side-link:hover { background: var(--surface-2); color: var(--text); }
+.side-link.on { background: var(--accent); color: var(--accent-fg); }
+.side-link:focus-visible, .side-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.side-visits {
+  margin-top: auto;
+  padding: 14px 8px 0;
+  border-top: var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.side-visits div { display: flex; justify-content: space-between; padding: 2px 0; }
+.side-visits b { color: var(--text); font-weight: 700; }
+
+@media (max-width: 860px) {
+  body.app { padding-left: 16px; padding-right: 16px; }
+  .side {
+    position: sticky;
+    top: 0; bottom: auto;
+    width: auto;
+    margin: 0 -16px 18px;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .side::-webkit-scrollbar { display: none; }
+  .side-brand, .side-visits { display: none; }
+  .side-nav { flex-direction: row; }
+  .side-link { min-height: 36px; padding: 6px 10px; }
+}
+
+/* ------------------------------------------------------------
+   공통 부품 — 페이지가 필요할 때 씁니다
+   ------------------------------------------------------------ */
+.card {
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.muted { color: var(--text-muted); }
+
+.page-head { padding: 28px 0 22px; margin-bottom: 22px; border-bottom: var(--border); }
+.page-head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+.page-head p { margin: 6px 0 0; font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .side-link { transition: none; }
+}
