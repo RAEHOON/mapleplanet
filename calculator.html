@@ -11,152 +11,77 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1c1813">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta name="theme-color" content="#F8FAFC">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="assets/app.css">
   <style>
-    /* ============================================================
-       디자인 토큰 — 양피지에 먹색. 모서리는 전부 각지게(라운드 0).
-       ============================================================ */
-    :root {
-      --paper-deep: #1c1813;   /* 지면 바탕 */
-      --paper:      #262019;   /* 카드·패널 */
-      --paper-in:   #100d09;   /* 입력칸 */
-      --paper-band: #332c22;   /* 강조 행 */
-      --paper-warm: #2f2820;   /* 보조 상자 */
+    /* 공통 토큰(assets/app.css) 위에 이 페이지만의 모양을 얹습니다. */
+    body { word-break: keep-all; }   /* 한국어를 단어 중간에서 끊지 않습니다 */
 
-      --ink:        #f6edd8;
-      --ink-mid:    #c3b492;
-      --ink-soft:   #9b8a6a;
-      --ink-faint:  #6f6249;
-
-      --line:       #6a5c46;   /* 테두리 */
-      --rule:       #443a2c;   /* 가는 괘선 */
-      --gold:       #dcbb4c;   /* 금박 — 굵은 괘선과 주 버튼 */
-
-      --seal:       #cc5f42;   /* 인장 주홍 */
-      --seal-bg:    #3a201a;
-
-      /* 거래 경로별 색 */
-      --parcel:     #85b6d4;
-      --market:     #d1a06a;
-      --auction:    #dcbb4c;
-      --cash:       #e08163;
-
-      --font-ui:    'Gulim', '굴림', 'Malgun Gothic', sans-serif;
-      --font-num:   'Gulim', '굴림', 'Malgun Gothic', sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 16px 16px 32px;
-      font-family: var(--font-ui);
-      color: var(--ink);
-      background: var(--paper-deep);
-      -webkit-font-smoothing: antialiased;
-      word-break: keep-all;   /* 한국어를 단어 중간에서 끊지 않습니다 */
-    }
-
-    .wrap { max-width: 1240px; margin: 0 auto; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding-bottom: 48px; }
 
     /* 숫자는 고정폭이라 자릿수가 흔들리지 않습니다. */
-    .num, input[type="text"], .n {
-      font-family: var(--font-num);
-      font-variant-numeric: tabular-nums lining-nums;
-      font-feature-settings: "tnum" 1;
-    }
+    .num, input[type="text"], .n { font-variant-numeric: tabular-nums lining-nums; }
 
     /* ============================================================
-       머리
+       머리 + 구매용/판매용 전환
        ============================================================ */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 12px;
-    }
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 
-    .home {
+    .mode-tabs {
       display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 16px;
-      border: 2px solid var(--line);
-      background: var(--paper);
-      color: var(--ink);
-      text-decoration: none;
-      font-size: 15px;
-      font-weight: 700;
+      padding: 4px;
+      gap: 4px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
     }
-    .home:hover { background: var(--line); color: var(--ink); }
-    .home:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
-
-    .eyebrow {
-      font-size: 13px;
-      color: var(--ink-soft);
-      letter-spacing: .18em;
+    .mode-tab {
+      min-width: 92px;
+      min-height: 36px;
+      padding: 6px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: 0;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
     }
-
-    header {
-      text-align: center;
-      border-top: 4px solid var(--gold);
-      border-bottom: 4px solid var(--gold);
-      margin-bottom: 18px;
-    }
-
-    h1 {
-      margin: 0;
-      padding: 13px 8px 7px;
-      border-bottom: 1px solid var(--line);
-      font-size: clamp(1.4rem, 4vw, 1.9rem);
-      font-weight: 800;
-      letter-spacing: .12em;
-      text-wrap: balance;
-    }
-
-    .subtitle {
-      margin: 0;
-      padding: 6px 8px 11px;
-      color: var(--ink-mid);
-      font-size: 13px;
-      letter-spacing: .02em;
-    }
+    .mode-tab:hover { color: var(--text); }
+    .mode-tab.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+    .mode-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ============================================================
        입력 카드
        ============================================================ */
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(272px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(272px, 100%), 1fr));
       gap: 16px;
       margin-bottom: 16px;
     }
 
     .card {
-      --accent: var(--ink);
-      background: var(--paper);
-      border: 2px solid var(--line);
-      border-top: 9px solid var(--accent);
-      padding: 15px 15px 17px;
+      --accent-c: var(--text);
+      position: relative;
+      padding: 18px 20px 20px;
+      overflow: hidden;
     }
-
-    .card h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: .04em;
-      color: var(--accent);
+    .card::before {                /* 거래 경로 색 — 카드 왼쪽 위 짧은 띠 */
+      content: "";
+      position: absolute; left: 20px; top: 0;
+      width: 28px; height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(--accent-c);
     }
-
+    .card h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
     .card .fee {
-      margin: 5px 0 0;
-      padding-bottom: 9px;
-      border-bottom: 2px solid var(--line);
-      font-size: 12px;
-      color: var(--ink-soft);
+      margin: 4px 0 0;
+      padding-bottom: 12px;
+      border-bottom: var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
     }
 
     /* 라벨 / 입력 / 단위 */
@@ -165,94 +90,60 @@
       grid-template-columns: 1fr 116px 46px;
       align-items: center;
       gap: 9px;
-      margin-top: 11px;
+      margin-top: 10px;
     }
-    .field > label { font-size: 13px; color: var(--ink-mid); }
-    .field > .unit { font-size: 12px; color: var(--ink-soft); }
+    .field > label { font-size: 13px; color: var(--text-muted); }
+    .field > .unit { font-size: 12px; color: var(--text-muted); }
 
     input[type="text"] {
       width: 100%;
-      min-height: 44px;
-      padding: 8px 11px;
+      min-height: 40px;
+      padding: 7px 10px;
       text-align: right;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--ink);
-      background: var(--paper-in);
-      border: 2px solid var(--line);
-      border-radius: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--input-bg);
+      border: var(--border);
+      border-radius: var(--radius-xs);
       -webkit-tap-highlight-color: transparent;
     }
-    input[type="text"]:focus {
-      outline: none;
-      border-color: var(--seal);
-      box-shadow: inset 0 0 0 2px var(--seal-bg);
-    }
-    input.bad { border-color: var(--seal); background: var(--seal-bg); }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    input.bad { border-color: var(--danger); background: var(--danger-soft); }
 
     /* 카드 하단 요약 상자 */
     .note {
-      margin: 9px 0 0;
-      padding: 7px 11px;
-      border: 2px solid var(--accent);
-      background: var(--paper-warm);
-      font-family: var(--font-num);
-      font-size: 17px;
+      margin: 12px 0 0;
+      padding: 9px 12px;
+      border-radius: var(--radius-xs);
+      background: var(--surface-2);
+      font-size: 15px;
       font-weight: 700;
-      color: var(--ink);
+      color: var(--text);
     }
     .note:empty { display: none; }
 
     /* ============================================================
        버튼
        ============================================================ */
-    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 22px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
 
     .btn {
-      font-family: var(--font-ui);
-      font-size: 15px;
-      font-weight: 700;
-      min-height: 44px;
-      padding: 9px 19px;
-      color: var(--ink);
-      background: var(--paper);
-      border: 2px solid var(--line);
-      border-radius: 0;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 38px;
+      padding: 8px 14px;
+      color: var(--text);
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius-sm);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
-    .btn:hover { background: var(--paper-band); }
-    .btn:active { background: var(--line); color: var(--ink); }
-    .btn:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
-    .btn.primary { background: var(--gold); color: var(--paper-in); border-color: var(--gold); }
-    .btn.primary:hover { background: #392f22; }
-
-    /* ============================================================
-       구매용 / 판매용 전환 탭
-       ============================================================ */
-    .mode-tabs {
-      display: flex;
-      max-width: 420px;
-      margin: 0 auto 16px;
-    }
-
-    .mode-tab {
-      flex: 1;
-      min-height: 44px;
-      font-family: var(--font-ui);
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--ink-mid);
-      background: var(--paper);
-      border: 2px solid var(--line);
-      border-radius: 0;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .mode-tab + .mode-tab { border-left: 0; }
-    .mode-tab:hover { background: var(--paper-band); }
-    .mode-tab.on { background: var(--gold); border-color: var(--gold); color: var(--paper-in); }
-    .mode-tab:focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+    .btn:hover { background: var(--surface-2); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .btn.primary:hover { filter: brightness(1.08); }
 
     /* 판매량 입력 — 억·만 두 칸 */
     .field2 {
@@ -260,136 +151,114 @@
       grid-template-columns: 1fr 80px auto 92px auto;
       align-items: center;
       gap: 8px;
-      margin-top: 11px;
+      margin-top: 10px;
     }
-    .field2 > label { font-size: 13px; color: var(--ink-mid); }
-    .field2 .unit { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+    .field2 > label { font-size: 13px; color: var(--text-muted); }
+    .field2 .unit { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 
-    /* 판매 결과 — 택배와 직거래를 한 표에 (판매량 · 택배 수수료/햄구이 · 직거래 수령/햄구이)
-       열 너비를 내용에 맞춰 고정하고 왼쪽으로 모읍니다. 부모 폭에 늘리면 글씨가 뿔뿔이 흩어집니다. */
-    /* 가운데 칸이 남는 폭을 먹어 직거래 묶음은 오른쪽 끝에 붙고,
-       글씨는 전부 각 칸의 왼쪽에서 시작합니다. */
-    .r.sell5 {
-      grid-template-columns: 136px repeat(4, minmax(0, 1fr));
-    }
+    /* 판매 결과 — 판매량 | 택배 (넣을 금액 · 상대 수령) | 교환 (넣을 금액 · 상대 수령) */
+    .r.sell5 { grid-template-columns: 136px repeat(4, minmax(0, 1fr)); }
     .r.sell5 .sub { display: block; }
 
     #sellOut .section { margin-top: 8px; }
-    #sellOut .r { padding: 5px 8px; font-size: 15px; }
-    /* 숫자도 각 칸의 시작점(왼쪽)에 맞춥니다 — 끝점 맞춤은 눈이 널을 뜁니다 */
+    #sellOut .r { padding: 8px 10px; font-size: 14px; }
     #sellOut .r .num { text-align: left; }
     #sellOut .r .lbl { font-size: 14px; white-space: nowrap; }
-    #sellOut .r.best { font-size: 16px; }
-    #sellOut .r.best .lbl { font-size: 15px; }
-    /* 요약 줄 — 라벨은 줄바꿈 없이 내용만큼만, 내용도 표처럼 왼쪽에 붙입니다 */
+    #sellOut .r.best { font-size: 15px; }
+    #sellOut .r.best .lbl { font-size: 14px; }
     #sellOut .r.kv { grid-template-columns: auto 1fr; }
     #sellOut .r.kv .num { text-align: left; }
 
-    /* 택배 묶음 / 직거래 묶음 머리띠 — 표 위에 색 괘선으로 영역을 나눕니다 */
+    /* 택배 묶음 / 교환 묶음 머리띠 */
     .r.sellgrp {
       grid-template-columns: 136px minmax(0, 1fr) minmax(0, 1fr);
       border-bottom: none;
       padding-bottom: 0;
     }
     .r.sellgrp .grp {
-      font-family: var(--font-ui);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      padding-bottom: 3px;
-      border-bottom: 2px solid var(--line);
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--line-c);
     }
     .r.sellgrp .grp.parcelc { color: var(--parcel); border-color: var(--parcel); }
     .r.sellgrp .grp.marketc { color: var(--market); border-color: var(--market); }
 
     /* 두 묶음 사이 세로 구분선 */
-    .r.sell5 > :nth-child(4) { border-left: 2px solid var(--rule); padding-left: 14px; }
+    .r.sell5 > :nth-child(4) { border-left: var(--border); padding-left: 14px; }
 
     /* 결과 패널 머리줄 오른쪽의 작은 버튼 */
     .h2-tools { margin-left: auto; display: flex; gap: 7px; }
-    .h2-tools .btn { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+    .h2-tools .btn { min-height: 32px; padding: 4px 12px; font-size: 12px; }
 
     /* ============================================================
        패널 (아이템 표 · 결과)
        ============================================================ */
     .panel {
-      background: var(--paper);
-      border: 2px solid var(--line);
-      padding: 14px 16px 15px;
-      margin-bottom: 18px;
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
     }
-
     .panel > h2 {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       margin: 0;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: .08em;
+      font-size: 16px;
+      font-weight: 700;
     }
-    .panel > h2::before {
-      content: "";
-      width: 12px;
-      height: 12px;
-      background: var(--gold);
-      flex-shrink: 0;
-    }
-
     .panel > .hint {
-      margin: 9px 0 0;
-      padding-bottom: 11px;
-      border-bottom: 4px solid var(--gold);
+      margin: 6px 0 0;
+      padding-bottom: 14px;
+      border-bottom: var(--border);
       font-size: 13px;
-      color: var(--ink-soft);
+      color: var(--text-muted);
       line-height: 1.7;
     }
-    .panel > h2 + .hint { margin-top: 9px; }
-    /* 힌트가 없는 패널은 제목 아래에 직접 굵은 괘선 */
-    .panel > h2:last-of-type { padding-bottom: 0; }
+    .panel > .hint b { color: var(--text); }
 
     .table-scroll { overflow-x: auto; margin-top: 14px; }
 
     table { border-collapse: collapse; width: 100%; min-width: 780px; }
-
     th {
-      font-weight: 400;
-      font-size: 13px;
-      color: var(--ink-mid);
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-muted);
       text-align: right;
-      padding: 0 8px 8px;
-      border-bottom: 2px solid var(--line);
+      padding: 10px 8px;
+      background: var(--table-head-bg);
+      border-bottom: var(--border);
       white-space: nowrap;
     }
     th:first-child { text-align: left; }
-
-    td { padding: 7px 5px; border-bottom: 1px solid var(--rule); }
+    td { padding: 7px 5px; border-bottom: var(--border-subtle); }
     td:first-child { padding-left: 0; }
-    td input[type="text"] { min-width: 86px; font-size: 17px; }
-    td input.name {
-      text-align: left;
-      font-family: var(--font-ui);
-      min-width: 128px;
-    }
+    td input[type="text"] { min-width: 86px; font-size: 15px; }
+    td input.name { text-align: left; min-width: 128px; }
 
     .del {
-      min-width: 44px;
-      min-height: 44px;
+      min-width: 40px;
+      min-height: 40px;
       background: none;
       border: none;
-      color: var(--ink-faint);
-      font-size: 18px;
+      border-radius: var(--radius-xs);
+      color: var(--text-faint);
+      font-size: 16px;
       cursor: pointer;
     }
-    .del:hover { color: var(--seal); background: var(--seal-bg); }
-    .del:focus-visible { outline: 3px solid var(--seal); outline-offset: -2px; }
+    .del:hover { color: var(--danger); background: var(--danger-soft); }
+    .del:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-    .empty { color: var(--ink-faint); font-size: 14px; padding: 14px 8px; text-align: center; }
+    .empty { color: var(--text-muted); font-size: 14px; padding: 14px 8px; text-align: center; }
 
     /* ============================================================
        결과
        ============================================================ */
-    #out .section { margin-top: 26px; }
-    #out .section:first-child { margin-top: 18px; }
+    #out .section { margin-top: 24px; }
+    #out .section:first-child { margin-top: 16px; }
 
     #out h3, #sellOut h3 {
       display: flex;
@@ -397,134 +266,109 @@
       gap: 10px;
       flex-wrap: wrap;
       margin: 0 0 2px;
-      padding-bottom: 7px;
-      border-bottom: 2px solid var(--line);
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: .06em;
+      padding-bottom: 8px;
+      border-bottom: var(--border);
+      font-size: 15px;
+      font-weight: 700;
     }
-    #out h3 .no, #sellOut h3 .no { color: var(--seal); letter-spacing: .1em; }
-    #out h3 .sub, #sellOut h3 .sub {
-      font-weight: 400;
-      font-size: 12px;
-      color: var(--ink-soft);
-      letter-spacing: 0;
-    }
+    #out h3 .no, #sellOut h3 .no { color: var(--accent-text); }
+    #out h3 .sub, #sellOut h3 .sub { font-weight: 400; font-size: 12px; color: var(--text-muted); }
 
     .r {
       display: grid;
       gap: 3px 14px;
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--rule);
-      font-family: var(--font-num);
+      padding: 10px;
+      border-bottom: var(--border-subtle);
       font-variant-numeric: tabular-nums lining-nums;
-      font-size: 17px;
+      font-size: 15px;
       align-items: baseline;
     }
     .r:last-child { border-bottom: none; }
-    .r .lbl { font-family: var(--font-ui); font-size: 16px; color: var(--ink); }
+    .r .lbl { font-size: 14px; color: var(--text); }
     .r .num { text-align: right; }
-    .r .sub { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+    .r .sub { color: var(--text-muted); font-size: 12px; font-weight: 400; }
 
-    /* 최선 — 지면을 한 톤 눌러 깔고 굵게 */
-    .r.best { background: var(--paper-band); font-size: 19px; font-weight: 700; }
-    .r.best .lbl { font-size: 18px; font-weight: 800; }
+    /* 최선 — 옅은 강조색 바탕에 굵게 */
+    .r.best { background: var(--highlight-bg); border-radius: var(--radius-xs); font-size: 16px; font-weight: 700; }
+    .r.best .lbl { font-size: 15px; font-weight: 700; }
 
-    /* 주의 — 인장색 지면 */
-    .r.bad { background: var(--seal-bg); font-weight: 700; }
-    .r.bad .lbl { font-weight: 800; }
-    .r.bad .num:last-child { color: var(--seal); }
+    /* 주의 */
+    .r.bad { background: var(--danger-soft); border-radius: var(--radius-xs); font-weight: 700; }
+    .r.bad .lbl { font-weight: 700; }
+    .r.bad .num:last-child { color: var(--danger); }
 
-    .r.dim { font-size: 14px; color: var(--ink-mid); }
-    .r.dim .lbl { font-size: 13px; color: var(--ink-soft); }
+    .r.dim { font-size: 13px; color: var(--text-muted); }
+    .r.dim .lbl { font-size: 13px; color: var(--text-muted); }
 
     .r.rank { grid-template-columns: 76px 1fr 170px 190px; }
     .r.cube { grid-template-columns: 1fr 140px 260px; }
     .r.cmp  { grid-template-columns: 1fr 150px 230px 100px 160px; }
     .r.kv   { grid-template-columns: 118px 1fr; }
 
-    /* 인장 — 색을 못 보더라도 구분되도록 글자를 함께 찍습니다. */
+    /* 표식 — 색을 못 보더라도 구분되도록 글자를 함께 찍습니다. */
     .seal {
       display: inline-block;
       margin-right: 8px;
-      padding: 3px 8px;
-      background: var(--seal);
-      color: var(--paper-in);
-      font-family: var(--font-ui);
-      font-size: 13px;
+      padding: 2px 7px;
+      border-radius: var(--radius-xs);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: .02em;
       white-space: nowrap;
+      vertical-align: 1px;
     }
-
     .tag {
       display: inline-block;
-      padding: 3px 9px;
-      border: 2px solid var(--line);
-      font-family: var(--font-ui);
-      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      background: var(--surface-2);
+      font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
     }
-    .r.best .tag, .r.bad .tag { background: var(--seal); border-color: var(--seal); color: var(--paper-in); }
+    .r.best .tag, .r.bad .tag { background: var(--accent); color: var(--accent-fg); }
 
     /* 아직 안 채운 칸 안내 — 오류가 아니므로 붉은색을 쓰지 않습니다 */
     .notice {
-      padding: 16px 16px 14px;
-      border: 2px solid var(--line);
-      background: var(--paper-warm);
-      font-family: var(--font-ui);
-      color: var(--ink-mid);
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text-muted);
     }
-    .notice-head {
-      margin: 0 0 10px;
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--ink);
-      letter-spacing: .02em;
-    }
+    .notice-head { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--text); }
     .notice ul { margin: 0; padding-left: 20px; }
-    .notice li { font-size: 15px; color: var(--ink); line-height: 1.9; }
+    .notice li { font-size: 14px; color: var(--text); line-height: 1.9; }
     .notice-tail {
       margin: 12px 0 0;
       padding-top: 11px;
-      border-top: 1px solid var(--rule);
+      border-top: var(--border);
       font-size: 13px;
       line-height: 1.75;
-      color: var(--ink-soft);
+      color: var(--text-muted);
     }
 
     .error {
-      padding: 14px 10px;
-      border: 2px solid var(--seal);
-      background: var(--seal-bg);
-      color: var(--seal);
-      font-family: var(--font-ui);
-      font-size: 15px;
+      padding: 14px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 14px;
       font-weight: 700;
     }
 
     footer {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid var(--rule);
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: var(--border);
       text-align: center;
-      color: var(--ink-soft);
-      font-size: 13px;
+      color: var(--text-muted);
+      font-size: 12px;
       line-height: 1.9;
-    }
-
-    /* 넓은 화면 — 마우스 환경이라 입력칸과 카드 여백을 한 단 낮춥니다 */
-    @media (min-width: 920px) {
-      input[type="text"] { min-height: 36px; font-size: 17px; padding: 5px 10px; }
-      .card { padding: 12px 14px 13px; }
-      .field, .field2 { margin-top: 8px; }
-      .btn { min-height: 38px; padding: 6px 16px; }
     }
 
     /* ============================================================
        좁은 화면 — 표를 아이템 한 개당 카드 하나로 접습니다.
-       가로로 밀어 보게 두면 어느 칸을 채우는지 알 수 없습니다.
        ============================================================ */
     @media (max-width: 760px) {
       .table-scroll { overflow-x: visible; }
@@ -533,11 +377,11 @@
       tbody, tbody tr, tbody td { display: block; width: 100%; }
 
       tbody tr {
-        border: 2px solid var(--line);
+        border: var(--border);
+        border-radius: var(--radius-sm);
         padding: 10px 12px 12px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
       }
-
       tbody td {
         border: none;
         padding: 6px 0;
@@ -546,66 +390,54 @@
         align-items: center;
         gap: 10px;
       }
-      tbody td::before {
-        content: attr(data-label);
-        font-size: 13px;
-        color: var(--ink-mid);
-      }
+      tbody td::before { content: attr(data-label); font-size: 13px; color: var(--text-muted); }
       tbody td:first-child { padding-left: 0; }
       tbody td input[type="text"] { min-width: 0; }
-
       tbody td.del-cell {
         display: flex;
         justify-content: flex-end;
         padding-top: 10px;
         margin-top: 4px;
-        border-top: 1px solid var(--rule);
+        border-top: var(--border);
       }
       tbody td.del-cell::before { content: none; }
-    }
 
-    /* 좁은 화면에서는 결과 행을 접습니다. */
-    @media (max-width: 760px) {
       .r.rank { grid-template-columns: 76px 1fr; }
       .r.rank .num { grid-column: 2; text-align: left; }
       .r.cube { grid-template-columns: 1fr; }
       .r.cube .num { text-align: left; }
       .r.cmp  { grid-template-columns: 1fr 1fr; }
       .r.cmp .num { text-align: left; }
-      /* 판매 표는 머리글까지 같은 모양으로 접혀 짝이 맞습니다 */
       .r.sell5 { grid-template-columns: 1fr 1fr; }
       .r.sell5 > .lbl { grid-column: 1 / -1; }
       .r.sell5 .num { text-align: left; }
       .r.sellgrp { display: none; }
       .r.sell5 > :nth-child(4) { border-left: none; padding-left: 0; }
-      /* 칸이 접히면 머리글 줄이 오히려 헷갈립니다 */
       .r.cmp.hdr { display: none; }
       .field { grid-template-columns: 1fr 130px 44px; }
-      body { padding: 18px 10px 48px; }
       .cards { gap: 12px; }
-      .panel { padding: 14px 12px 16px; }
+      .panel { padding: 16px 14px; }
       .r { padding: 10px 6px; }
+      .page-head { padding-top: 8px; }
     }
   </style>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 
+  <script src="assets/shell.js"></script>
+
   <div class="wrap">
-    <div class="topbar">
-      <a class="home" href="index.html">← 뒤로가기</a>
-      <span class="eyebrow">플래닛 도우미</span>
-    </div>
-
-    <header>
-      <h1>메소 환율 계산기</h1>
-      <p class="subtitle">시세를 비교해 메소를 가장 싸게 사고, 가장 값지게 파는 길을 찾습니다</p>
+    <header class="page-head">
+      <div>
+        <h1>메소 환율 계산기</h1>
+        <p>시세를 비교해 메소를 가장 싸게 사고, 가장 값지게 파는 길을 찾습니다</p>
+      </div>
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab on" id="tabBuy" type="button">구매용</button>
+        <button class="mode-tab" id="tabSell" type="button">판매용</button>
+      </div>
     </header>
-
-    <div class="mode-tabs" role="tablist">
-      <button class="mode-tab on" id="tabBuy" type="button">구매용</button>
-      <button class="mode-tab" id="tabSell" type="button">판매용</button>
-    </div>
 
     <!-- ========================================================
          구매용
@@ -614,7 +446,7 @@
 
     <div class="cards">
 
-      <div class="card" style="--accent: var(--parcel);">
+      <div class="card" style="--accent-c: var(--parcel);">
         <h2>판매자 택배 거래</h2>
         <p class="fee">수수료 없음</p>
         <div class="field">
@@ -634,7 +466,7 @@
         </div>
       </div>
 
-      <div class="card" style="--accent: var(--market);">
+      <div class="card" style="--accent-c: var(--market);">
         <h2>자유시장 직거래</h2>
         <p class="fee">수수료 6%</p>
         <div class="field">
@@ -650,7 +482,7 @@
         <p class="note" id="fmEff"></p>
       </div>
 
-      <div class="card" style="--accent: var(--auction);">
+      <div class="card" style="--accent-c: var(--auction);">
         <h2>경매장</h2>
         <p class="fee">판매 수수료 10% · 구매는 수수료 없음</p>
         <div class="field">
@@ -665,7 +497,7 @@
         </div>
       </div>
 
-      <div class="card" style="--accent: var(--cash);">
+      <div class="card" style="--accent-c: var(--cash);">
         <h2>캐시샵 큐브</h2>
         <p class="fee">낱개와 묶음 중 싼 쪽을 자동으로 씁니다</p>
         <div class="field">
@@ -744,7 +576,7 @@
 
       <div class="cards">
 
-        <div class="card" style="--accent: var(--parcel);">
+        <div class="card" style="--accent-c: var(--parcel);">
           <h2>판매 시세</h2>
           <p class="fee">100만메소를 팔면 햄구이를 몇 개 받는지</p>
           <div class="field">
@@ -759,7 +591,7 @@
           </div>
         </div>
 
-        <div class="card" style="--accent: var(--market);">
+        <div class="card" style="--accent-c: var(--market);">
           <h2>판매량</h2>
           <p class="fee">비워 두면 아래 표의 기본 경우들만 보여줍니다</p>
           <div class="field2">
