@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>사다리 · 핀볼</title>
-  <meta name="description" content="이름을 적고 사다리를 타거나 구슬을 떨어뜨려 한 명을 뽑는 뽑기 도구.">
-  <meta property="og:title" content="사다리 · 핀볼 — 플래닛 도우미">
-  <meta property="og:description" content="사다리타기와 핀볼 구슬 뽑기를 한 곳에서.">
+  <title>사다리 · 핀볼 · 경주</title>
+  <meta name="description" content="이름을 적고 사다리를 타거나 구슬을 떨어뜨리거나 달리기 경주로 당첨자와 순번을 뽑는 뽑기 도구.">
+  <meta property="og:title" content="사다리 · 핀볼 · 경주 — 플래닛 도우미">
+  <meta property="og:description" content="사다리타기, 핀볼 구슬 뽑기, 달리기 경주를 한 곳에서.">
   <meta property="og:image" content="https://www.xn--b60b354a.kr/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -101,7 +101,7 @@
        ============================================================ */
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 18px;
     }
@@ -301,6 +301,15 @@
     #pin-side .empty { color: var(--ink-faint); padding: 4px 10px 8px; }
 
     /* ============================================================
+       경주
+       ============================================================ */
+    #race-canvas { display: block; width: 100%; background: var(--paper-in); border: 2px solid var(--line); }
+    #race-head { display: flex; justify-content: space-between; gap: 10px; }
+    #race-head .live { color: var(--ink-dim); font-weight: normal; letter-spacing: 0; }
+    td.rank { width: 4.5em; color: var(--ink-dim); font-weight: 800; }
+    tr.top td.rank { color: var(--gold); }
+
+    /* ============================================================
        토스트·푸터·좁은 화면
        ============================================================ */
     #toasts {
@@ -343,16 +352,17 @@
     </div>
 
     <header>
-      <h1>사다리 · 핀볼</h1>
-      <p class="subtitle">이름을 적고, 사다리를 타거나 구슬을 떨어뜨려 뽑습니다</p>
+      <h1>사다리 · 핀볼 · 경주</h1>
+      <p class="subtitle">이름을 적고, 사다리·구슬·달리기로 당첨자나 순번을 뽑습니다</p>
     </header>
 
     <div class="tabs" role="tablist">
       <button class="tab on" role="tab" data-tab="ladder" aria-selected="true">사다리타기</button>
       <button class="tab" role="tab" data-tab="pinball" aria-selected="false">핀볼하기</button>
+      <button class="tab" role="tab" data-tab="race" aria-selected="false">경주하기</button>
     </div>
 
-    <!-- 참가자 — 두 놀이가 함께 씁니다 -->
+    <!-- 참가자 — 모든 놀이가 함께 씁니다 -->
     <section class="panel">
       <h2>참가자</h2>
       <label class="label" for="names">한 줄에 한 명 (쉼표로 이어 써도 됩니다) · <b>이름*3</b> 이라 쓰면 세 개</label>
@@ -429,6 +439,37 @@
 
     </section>
 
+    <!-- ========================== 경주 ========================== -->
+    <section class="mode" id="mode-race" hidden>
+
+      <div class="panel">
+        <h2>순위별 상품</h2>
+        <span class="label">들어온 순서대로 1등부터 · 비워 두면 순위만 나옵니다 · 순번 정하기에 좋아요</span>
+        <div class="prizes" id="race-prizes"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" id="race-start">▶ 출발</button>
+          <button class="btn" id="race-fast" aria-pressed="false" title="빨리 감기">⏩ 빨리</button>
+          <button class="btn" id="race-skip">결과만 바로 보기</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 id="race-head"><span id="race-title">출발 대기</span><span class="live" id="race-live"></span></h2>
+        <canvas id="race-canvas"></canvas>
+        <div id="race-done" hidden>
+          <table id="race-table">
+            <thead><tr><th>순위</th><th>이름</th><th>상품</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="race-copy">결과 복사</button>
+            <span class="hint" style="margin:0">디스코드에 바로 붙여넣을 수 있게 복사합니다</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
     <footer>
       참가자 이름은 이 브라우저에만 저장됩니다.<br>
       이 페이지는 넥슨코리아와 무관한 비공식 팬 페이지입니다.
@@ -501,6 +542,7 @@
       updateCount();
       resRender();
       pinNamesChanged();
+      raceNamesChanged();
     });
     updateCount();
 
@@ -515,8 +557,10 @@
       });
       $('#mode-ladder').hidden  = id !== 'ladder';
       $('#mode-pinball').hidden = id !== 'pinball';
+      $('#mode-race').hidden    = id !== 'race';
       store.set('game.tab', id);
       if (id === 'pinball') pinShown();
+      if (id === 'race') raceShown();
     }
     $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -1420,8 +1464,309 @@
     }));
     window.addEventListener('resize', pinCanvasSize);
 
+    /* ==========================================================
+       경주 — 모두 같은 규칙으로 무작위 속도로 달리고, 들어온 순서가 순위
+       ========================================================== */
+    const RACE_TIME = 9;          // 평균 완주 시간(초)
+    const RACE_MAX = 40;
+    const RC = {
+      runners: [], order: [], state: 'idle', fast: false, raf: 0, last: 0,
+      time: 0, count: 0, w: 0, h: 0, laneH: 28, nameW: 96, x0: 0, x1: 0, top: 26,
+    };
+    const rc = $('#race-canvas');
+    const rctx = rc.getContext('2d');
+
+    const racePrizeVals = (() => {
+      try { const a = JSON.parse(store.get('game.racePrizes', '[]')); return Array.isArray(a) ? a : []; }
+      catch (e) { return []; }
+    })();
+    let racePrizeKey = -1;
+    function racePrizeRender() {
+      const n = Math.min(RACE_MAX, Math.max(3, parseNames().length));
+      if (n === racePrizeKey) return;
+      racePrizeKey = n;
+      const box = $('#race-prizes');
+      box.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const row = document.createElement('div');
+        row.className = 'prize-row';
+        const label = document.createElement('label');
+        label.htmlFor = 'rprize-' + i;
+        label.textContent = (i + 1) + '등';
+        const input = document.createElement('input');
+        input.type = 'text'; input.id = 'rprize-' + i; input.maxLength = 30;
+        input.autocomplete = 'off'; input.spellcheck = false;
+        input.value = racePrizeVals[i] || '';
+        input.addEventListener('input', () => {
+          racePrizeVals[i] = input.value;
+          store.set('game.racePrizes', JSON.stringify(racePrizeVals));
+        });
+        row.append(label, input);
+        box.appendChild(row);
+      }
+    }
+    racePrizeRender();
+    const racePrize = (k) => (racePrizeVals[k] || '').trim();
+
+    function raceSetup() {
+      const names = uniqueNames(parseNames()).slice(0, RACE_MAX);
+      const n = names.length;
+      RC.runners = names.map((name, i) => ({
+        i, name, color: hue(i, Math.max(n, 2)),
+        p: 0, v: 0, target: 1, next: 0, boost: 0, boostT: 0, tag: '', done: false, rank: 0, ft: 0,
+      }));
+      RC.order = []; RC.state = 'idle'; RC.time = 0;
+      $('#race-done').hidden = true;
+      $('#race-title').textContent = n < 2 ? '참가자를 두 명 이상 적어주세요' : `출발 대기 · ${n}명`;
+      $('#race-live').textContent = '';
+      raceLayout();
+      raceDraw();
+    }
+
+    function raceLayout() {
+      const n = Math.max(RC.runners.length, 2);
+      RC.w = Math.max(280, rc.clientWidth || rc.parentElement.clientWidth || 600);
+      RC.laneH = n <= 8 ? 36 : n <= 16 ? 28 : n <= 28 ? 22 : 18;
+      RC.nameW = RC.w < 520 ? 76 : 112;
+      RC.top = 24;
+      RC.h = RC.top + n * RC.laneH + 8;
+      RC.x0 = RC.nameW + 16;
+      RC.x1 = RC.w - 26;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      rc.width = Math.round(RC.w * dpr); rc.height = Math.round(RC.h * dpr);
+      rc.style.height = RC.h + 'px';
+      rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /* 한 걸음 — 다들 같은 확률로 속도가 바뀌고, 가끔 질주(💨)하거나 넘어집니다(💫) */
+    function raceStep(dt) {
+      RC.time += dt;
+      const finished = [];
+      RC.runners.forEach(r => {
+        if (r.done) return;
+        r.next -= dt;
+        if (r.next <= 0) {
+          r.next = 0.35 + Math.random() * 0.9;
+          r.target = 0.72 + Math.random() * 0.56;
+          const roll = Math.random();
+          if (roll < 0.07)      { r.boost = 1.9;  r.boostT = 0.45 + Math.random() * 0.4; r.tag = '💨'; }
+          else if (roll < 0.12) { r.boost = 0.2;  r.boostT = 0.4 + Math.random() * 0.5;  r.tag = '💫'; }
+        }
+        if (r.boostT > 0) { r.boostT -= dt; if (r.boostT <= 0) { r.boost = 0; r.tag = ''; } }
+        const want = r.boost || r.target;
+        r.v += (want - r.v) * Math.min(1, dt * 3);
+        const before = r.p;
+        r.p += r.v * dt / RACE_TIME;
+        if (r.p >= 1) {
+          // 이 걸음 안에서 정확히 언제 들어왔는지 — 같은 걸음에 들어온 사람끼리 비교용
+          const frac = (1 - before) / Math.max(1e-9, r.p - before);
+          r.ft = RC.time - dt + dt * frac;
+          r.p = 1; r.done = true; r.tag = '';
+          finished.push(r);
+        }
+      });
+      finished.sort((a, b) => a.ft - b.ft).forEach(r => { RC.order.push(r); r.rank = RC.order.length; });
+      if (RC.order.length === RC.runners.length) raceEnd();
+    }
+
+    function raceStart() {
+      if (RC.state === 'count' || RC.state === 'running') return;
+      raceSetup();
+      if (RC.runners.length < 2) { toast('참가자를 두 명 이상 적어주세요'); namesEl.focus(); return; }
+      RC.state = 'count'; RC.count = 2.4;
+      RC.runners.forEach(r => { r.next = Math.random() * 0.3; });
+      $('#race-title').textContent = '곧 출발합니다';
+      RC.last = performance.now();
+      if (!RC.raf) RC.raf = requestAnimationFrame(raceLoop);
+      rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function raceSkip() {
+      if (RC.state === 'done' || RC.state === 'idle') {
+        raceSetup();
+        if (RC.runners.length < 2) { toast('참가자를 두 명 이상 적어주세요'); namesEl.focus(); return; }
+      }
+      RC.state = 'running';
+      for (let k = 0; k < 100000 && RC.state === 'running'; k++) raceStep(1 / 60);
+      raceDraw();
+    }
+
+    function raceLoop(t) {
+      RC.raf = 0;
+      const dt = Math.min(0.05, (t - RC.last) / 1000) * (RC.fast ? 3 : 1);
+      RC.last = t;
+      if (RC.state === 'count') {
+        RC.count -= dt;
+        if (RC.count <= 0) { RC.state = 'running'; $('#race-title').textContent = '달리는 중'; }
+      } else if (RC.state === 'running') {
+        const sub = Math.ceil(dt / (1 / 120));
+        for (let s = 0; s < sub && RC.state === 'running'; s++) raceStep(dt / sub);
+        if (RC.state === 'running') raceLive();
+      }
+      raceDraw();
+      if (RC.state === 'count' || RC.state === 'running') RC.raf = requestAnimationFrame(raceLoop);
+    }
+
+    function raceLeader() {
+      let best = null;
+      RC.runners.forEach(r => { if (!r.done && (!best || r.p > best.p)) best = r; });
+      return best;
+    }
+
+    function raceLive() {
+      const lead = RC.order[0] || raceLeader();
+      $('#race-live').textContent = `${RC.order.length ? '1등' : '선두'} ${lead.name} · 도착 ${RC.order.length}/${RC.runners.length}`;
+    }
+
+    function raceEnd() {
+      RC.state = 'done';
+      RC.runners.forEach(r => { r.tag = ''; });
+      $('#race-title').textContent = `1등 ${RC.order[0].name}`;
+      $('#race-live').textContent = `${RC.runners.length}명 도착`;
+      const tb = $('#race-table tbody');
+      tb.innerHTML = '';
+      RC.order.forEach((r, k) => {
+        const tr = document.createElement('tr');
+        if (k < 3) tr.className = 'top';
+        const tdR = document.createElement('td'); tdR.className = 'rank'; tdR.textContent = (k + 1) + '등';
+        const tdN = document.createElement('td');
+        const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = r.color;
+        tdN.append(dot, r.name);
+        const tdP = document.createElement('td'); tdP.className = 'res'; tdP.textContent = racePrize(k);
+        tr.append(tdR, tdN, tdP);
+        tb.appendChild(tr);
+      });
+      $('#race-done').hidden = false;
+      toast(`🏁 1등 ${RC.order[0].name}${racePrize(0) ? ' — ' + racePrize(0) : ''}`);
+    }
+
+    function raceDraw() {
+      const css = getComputedStyle(document.documentElement);
+      const v = (k, d) => css.getPropertyValue(k).trim() || d;
+      const line = v('--line', '#6a5c46'), soft = v('--line-soft', '#443a2c');
+      const ink = v('--ink', '#f6edd8'), dim = v('--ink-dim', '#c3b492'), faint = v('--ink-faint', '#8d7c5e');
+      const gold = v('--gold', '#dcbb4c'), paper = v('--paper-in', '#100d09');
+      const font = getComputedStyle(document.body).fontFamily;
+      const { w, h, laneH, nameW, x0, x1, top } = RC;
+      const ctx = rctx;
+      ctx.clearRect(0, 0, w, h);
+
+      // 머리 글씨
+      ctx.font = `bold 11px ${font}`;
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = faint;
+      ctx.textAlign = 'center';
+      ctx.fillText('출발', x0, top / 2);
+      ctx.fillText('도착', x1, top / 2);
+
+      const lead = RC.state === 'running' ? raceLeader() : null;
+      RC.runners.forEach((r, i) => {
+        const y = top + i * laneH, cy = y + laneH / 2;
+        // 줄
+        if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(0, y, w, laneH); }
+        ctx.strokeStyle = soft; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, y + laneH - .5); ctx.lineTo(w, y + laneH - .5); ctx.stroke();
+
+        // 이름
+        const fs = laneH >= 28 ? 13 : laneH >= 22 ? 12 : 11;
+        ctx.font = `${r === lead || r.rank === 1 ? 'bold ' : ''}${fs}px ${font}`;
+        ctx.textAlign = 'left';
+        let label = r.name;
+        const maxW = nameW - 22;
+        if (ctx.measureText(label).width > maxW) {
+          while (label.length > 1 && ctx.measureText(label + '…').width > maxW) label = label.slice(0, -1);
+          label += '…';
+        }
+        ctx.fillStyle = r.color; ctx.fillRect(8, cy - 4, 8, 8);
+        ctx.fillStyle = r.rank === 1 ? gold : (r === lead || r.done) ? ink : dim;
+        ctx.fillText(label, 22, cy + 1);
+
+        // 지나온 자국
+        const x = x0 + r.p * (x1 - x0);
+        if (r.p > 0) {
+          ctx.strokeStyle = r.color; ctx.globalAlpha = .28; ctx.lineWidth = Math.max(2, laneH * .18);
+          ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x, cy); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      });
+
+      // 출발선·결승선
+      ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x0, h - 8); ctx.stroke();
+      ctx.setLineDash([]);
+      const cell = 5;
+      for (let yy = top, k = 0; yy < h - 8; yy += cell, k++) {
+        for (let c = 0; c < 2; c++) {
+          ctx.fillStyle = (k + c) % 2 ? ink : '#000';
+          ctx.fillRect(x1 - cell + c * cell, yy, cell, Math.min(cell, h - 8 - yy));
+        }
+      }
+
+      // 달리는 사람
+      RC.runners.forEach((r, i) => {
+        const cy = top + i * laneH + laneH / 2;
+        const rad = Math.max(6, Math.min(12, laneH * .34));
+        const bob = RC.state === 'running' && !r.done ? Math.sin(RC.time * 16 + i * 1.7) * Math.min(2, laneH * .06) : 0;
+        const x = x0 + r.p * (x1 - x0);
+        ctx.beginPath(); ctx.arc(x, cy + bob, rad, 0, Math.PI * 2);
+        ctx.fillStyle = r.color; ctx.fill();
+        ctx.lineWidth = r.rank === 1 ? 3 : 2;
+        ctx.strokeStyle = r.rank === 1 ? gold : 'rgba(0,0,0,.55)'; ctx.stroke();
+        if (r.rank) {
+          ctx.fillStyle = paper; ctx.textAlign = 'center';
+          ctx.font = `bold ${r.rank > 9 ? Math.max(8, rad * .9) : Math.max(9, rad * 1.1)}px ${font}`;
+          ctx.fillText(r.rank, x, cy + 1);
+        } else if (r.tag) {
+          ctx.textAlign = 'left';
+          ctx.font = `${Math.max(10, rad * 1.2)}px ${font}`;
+          ctx.fillText(r.tag, x + rad + 3, cy + 1);
+        }
+      });
+
+      // 카운트다운
+      if (RC.state === 'count') {
+        const k = Math.ceil(RC.count / 0.8);
+        ctx.fillStyle = 'rgba(16,13,9,.55)'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = gold; ctx.textAlign = 'center';
+        ctx.font = `bold ${Math.min(72, h * .4)}px ${font}`;
+        ctx.fillText(k > 0 ? k : '출발!', w / 2, h / 2);
+      }
+    }
+
+    let raceNamesTimer = 0;
+    function raceNamesChanged() {
+      racePrizeRender();
+      if (RC.state === 'count' || RC.state === 'running') return;
+      clearTimeout(raceNamesTimer);
+      raceNamesTimer = setTimeout(() => {
+        if (RC.state === 'count' || RC.state === 'running') return;
+        if (!$('#mode-race').hidden) raceSetup();
+      }, 300);
+    }
+
+    function raceShown() {
+      if (RC.state === 'idle' || !RC.runners.length) raceSetup();
+      else { raceLayout(); raceDraw(); }
+    }
+
+    $('#race-start').addEventListener('click', raceStart);
+    $('#race-skip').addEventListener('click', raceSkip);
+    $('#race-fast').addEventListener('click', (e) => {
+      RC.fast = !RC.fast;
+      e.currentTarget.classList.toggle('on', RC.fast);
+      e.currentTarget.setAttribute('aria-pressed', RC.fast);
+    });
+    $('#race-copy').addEventListener('click', () => {
+      const text = RC.order.map((r, k) => `${k + 1}등 ${r.name}${racePrize(k) ? ' — ' + racePrize(k) : ''}`).join('\n');
+      const done = () => toast('결과를 복사했습니다');
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('복사해 주세요', text));
+      else prompt('복사해 주세요', text);
+    });
+    window.addEventListener('resize', () => { if (!$('#mode-race').hidden && RC.runners.length) { raceLayout(); raceDraw(); } });
+
     /* 시작 탭 복원 */
-    showTab(store.get('game.tab', 'ladder') === 'pinball' ? 'pinball' : 'ladder');
+    const savedTab = store.get('game.tab', 'ladder');
+    showTab(['ladder', 'pinball', 'race'].includes(savedTab) ? savedTab : 'ladder');
   })();
   </script>
 </body>
