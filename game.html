@@ -11,33 +11,36 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1c1813">
+  <meta name="theme-color" content="#F8FAFC">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="assets/app.css">
   <style>
     /* ============================================================
        디자인 토큰 — 타이머·정산과 같은 값을 씁니다.
        ============================================================ */
     :root {
-      --bg-mid:       #1c1813;
-      --panel:        #262019;
-      --panel-top:    #2f2820;
-      --line:         #6a5c46;
-      --line-soft:    #443a2c;
+      /* 옛 이름을 새 색에 잇습니다 — 캔버스도 이 이름을 읽어 그립니다 */
+      --bg-mid:       var(--bg);
+      --panel:        var(--surface);
+      --panel-top:    var(--surface);
+      --line:         #CBD5E1;
+      --line-soft:    #E2E8F0;
 
-      --ink:          #f6edd8;
-      --ink-dim:      #c3b492;
-      --ink-faint:    #8d7c5e;
+      --ink:          var(--text);
+      --ink-dim:      #475569;
+      --ink-faint:    var(--text-faint);
 
-      --paper-in:     #100d09;
+      --paper-in:     #FFFFFF;
 
-      --gold:         #dcbb4c;
-      --seal:         #e08163;
-      --violet:       #b9a0dc;   /* 이 페이지의 강조색 */
-      --ok:           #6fae72;
+      --gold:         var(--accent);
+      --seal:         var(--danger);
+      --violet:       var(--accent);   /* 이 페이지의 강조색 */
+      --ok:           #16A34A;
 
-      --shadow-panel: 5px 5px 0 rgba(0,0,0,.45);
-      --shadow-key:   3px 3px 0 rgba(0,0,0,.5);
+      --shadow-panel: var(--shadow);
+      --shadow-key:   none;
 
-      --font-ui:      'Gulim', '굴림', 'Malgun Gothic', sans-serif;
+      --font-ui:      var(--font);
     }
 
     * { box-sizing: border-box; }
@@ -45,7 +48,7 @@
 
     body {
       margin: 0;
-      padding: 28px 16px 64px;
+      padding: 0 0 64px;
       font-family: var(--font-ui);
       color: var(--ink);
       background: var(--bg-mid);
@@ -53,48 +56,6 @@
     }
 
     .wrap { max-width: 980px; margin: 0 auto; }
-
-    /* ============================================================
-       헤더
-       ============================================================ */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .eyebrow { font-size: 13px; color: var(--ink-dim); letter-spacing: .18em; }
-
-    .home {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      color: var(--ink-dim);
-      text-decoration: none;
-      font-size: .92rem;
-      padding: 6px 14px;
-      border: 2px solid var(--line);
-      background: var(--panel);
-    }
-    .home:hover { color: var(--ink); border-color: var(--gold); }
-
-    header {
-      text-align: center;
-      margin-bottom: 22px;
-      border-top: 4px solid var(--gold);
-      border-bottom: 4px solid var(--gold);
-    }
-    h1 {
-      font-size: clamp(1.7rem, 5.5vw, 2.7rem);
-      font-weight: 800;
-      letter-spacing: .12em;
-      margin: 0;
-      padding: 22px 8px 8px;
-      border-bottom: 1px solid var(--line);
-      text-wrap: balance;
-    }
-    .subtitle { color: var(--ink-dim); font-size: .95rem; margin: 0; padding: 9px 8px 18px; }
 
     /* ============================================================
        탭 — 사다리 / 핀볼
@@ -113,7 +74,7 @@
       min-height: 50px;
       color: var(--ink-dim);
       background: var(--panel);
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       cursor: pointer;
       box-shadow: var(--shadow-key);
     }
@@ -126,7 +87,7 @@
        ============================================================ */
     .panel {
       background: var(--panel);
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       box-shadow: var(--shadow-panel);
       padding: 16px;
       margin-bottom: 18px;
@@ -155,7 +116,7 @@
       font-size: 16px;               /* 모바일 자동 확대 방지 */
       color: var(--ink);
       background: var(--paper-in);
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       padding: 10px 12px;
       width: 100%;
     }
@@ -168,7 +129,7 @@
       font-size: .95rem;
       color: var(--ink);
       background: linear-gradient(180deg, var(--panel-top), var(--panel));
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       padding: 9px 15px;
       min-height: 44px;
       cursor: pointer;
@@ -193,7 +154,7 @@
       font-size: .9rem;
       color: var(--ink-dim);
       background: var(--paper-in);
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       padding: 6px 12px;
       min-height: 40px;
       cursor: pointer;
@@ -205,7 +166,7 @@
     .chip.who { border-color: var(--c); color: var(--ink); font-weight: 700; }
     .chip.who.done { background: var(--c); color: var(--paper-in); border-style: solid; }
 
-    .seg { display: inline-flex; border: 2px solid var(--line); }
+    .seg { display: inline-flex; border: 1px solid var(--line-soft); }
     .seg button {
       font-family: var(--font-ui);
       font-size: .95rem;
@@ -236,7 +197,7 @@
     /* ============================================================
        핀볼
        ============================================================ */
-    .pin-stage { position: relative; background: var(--paper-in); border: 2px solid var(--line); }
+    .pin-stage { position: relative; background: var(--paper-in); border: 1px solid var(--line-soft); }
     #pin-canvas { display: block; width: 100%; height: clamp(360px, 70vh, 660px); }
 
     /* 떨어뜨리면 화면을 위아래로 꽉 채웁니다 */
@@ -258,7 +219,7 @@
       padding: 10px 18px;
       color: var(--paper-in);
       background: var(--gold);
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       box-shadow: var(--shadow-key);
       font-weight: 800;
       font-size: 1.05rem;
@@ -275,7 +236,7 @@
       width: 176px; max-height: calc(100% - 20px);
       display: flex; flex-direction: column;
       background: rgba(16,13,9,.82);
-      border: 2px solid var(--line);
+      border: 1px solid var(--line-soft);
       font-size: .82rem;
       backdrop-filter: blur(2px);
     }
@@ -303,7 +264,7 @@
     /* ============================================================
        경주
        ============================================================ */
-    #race-canvas { display: block; width: 100%; background: var(--paper-in); border: 2px solid var(--line); }
+    #race-canvas { display: block; width: 100%; background: var(--paper-in); border: 1px solid var(--line-soft); }
     #race-head { display: flex; justify-content: space-between; gap: 10px; }
     #race-head .live { color: var(--ink-dim); font-weight: normal; letter-spacing: 0; }
     td.rank { width: 4.5em; color: var(--ink-dim); font-weight: 800; }
@@ -319,7 +280,7 @@
     }
     .toast {
       width: 100%; font-size: 1rem; color: var(--paper-in); background: var(--gold);
-      border: 2px solid var(--line); padding: 11px 15px; box-shadow: var(--shadow-key);
+      border: 1px solid var(--line-soft); padding: 11px 15px; box-shadow: var(--shadow-key);
       animation: toast-in .3s ease-out, toast-out .4s ease-in 2.6s forwards;
     }
     @keyframes toast-in  { from { opacity: 0; transform: translateY(-18px); } }
@@ -331,29 +292,58 @@
     }
 
     @media (max-width: 720px) {
-      body { padding: 16px 10px 48px; }
+      body { padding-bottom: 48px; }
       #pin-canvas { height: clamp(320px, 62vh, 560px); }
       #pin-side { width: 132px; font-size: .74rem; max-height: 55%; }
       #pin-side li { padding: 2px 8px; gap: 5px; }
       .pin-ctl .btn { padding: 6px 9px; }
     }
+
+    /* ============================================================
+       새 디자인 다듬기 — 둥근 모서리·옅은 그림자
+       ============================================================ */
+    .panel, .pin-stage { border-radius: var(--radius); }
+    .btn, .tab, .home { border-radius: var(--radius-sm); }
+    .tab { box-shadow: none; font-size: 15px; font-weight: 700; letter-spacing: 0; }
+    .btn { font-size: 14px; font-weight: 600; }
+    .btn:active { transform: none; box-shadow: none; }
+    .btn:hover, .tab:hover { border-color: var(--accent); }
+    .chip, .seg, textarea, input[type=number], input[type=text] { border-radius: var(--radius-xs); }
+    .seg { overflow: hidden; }
+    .seg button.on, .btn.on { background: var(--accent); color: var(--accent-fg); }
+    .panel h2 { color: var(--text); letter-spacing: 0; font-size: 16px; }
+    .hint b { color: var(--accent-text); }
+    .prize-row label { color: var(--accent-text); }
+    .chip.who.done { color: var(--text); }
+    textarea:focus, input:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
+    .toast, #pin-banner { border-radius: var(--radius-sm); border: 0; box-shadow: var(--shadow-pop); color: var(--accent-fg); }
+    #race-canvas { border-radius: var(--radius-sm); border: 1px solid var(--line-soft); }
+
+    /* 핀볼 판은 어두운 게임 화면 그대로 둡니다 — 판 안쪽 글자색을 밝게 되돌립니다 */
+    .pin-stage {
+      --paper-in: #0F172A;
+      --ink: #F8FAFC; --ink-dim: #CBD5E1; --ink-faint: #94A3B8;
+      --gold: #F59E0B; --line: #334155; --line-soft: #1E293B;
+      background: #0F172A; border-color: #0F172A;
+    }
+    .pin-stage .btn { color: var(--text); background: var(--surface); border-color: var(--line-c); }
+    #pin-side { background: rgba(15,23,42,.82); border-radius: var(--radius-sm); }
+    #pin-side li.win { color: #0F172A; }
+    #pin-side li.win .rank, #pin-side li.win .prize { color: #0F172A; }
+    body.pin-play .pin-stage { border-radius: 0; }
   </style>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+  <script src="assets/shell.js"></script>
 
   <div id="toasts"></div>
 
   <div class="wrap">
 
-    <div class="topbar">
-      <a class="home" href="index.html">← 뒤로가기</a>
-      <span class="eyebrow">플래닛 도우미</span>
-    </div>
-
-    <header>
+    <header class="page-head">
       <h1>사다리 · 핀볼 · 경주</h1>
-      <p class="subtitle">이름을 적고, 사다리·구슬·달리기로 당첨자나 순번을 뽑습니다</p>
+      <p>이름을 적고, 사다리·구슬·달리기로 당첨자나 순번을 뽑습니다</p>
     </header>
 
     <div class="tabs" role="tablist">
@@ -703,7 +693,7 @@
     function box(x, y, w, h, fill, text, textColor) {
       lctx.fillStyle = fill;
       lctx.fillRect(x, y, w, h);
-      lctx.strokeStyle = 'rgba(0,0,0,.45)'; lctx.lineWidth = 2;
+      lctx.strokeStyle = 'rgba(15,23,42,.18)'; lctx.lineWidth = 1;
       lctx.strokeRect(x, y, w, h);
       lctx.fillStyle = textColor;
       lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
@@ -716,9 +706,9 @@
 
     function ladderDraw() {
       const css = getComputedStyle(document.documentElement);
-      const line = css.getPropertyValue('--line').trim() || '#6a5c46';
-      const gold = css.getPropertyValue('--gold').trim() || '#dcbb4c';
-      const paper = css.getPropertyValue('--paper-in').trim() || '#100d09';
+      const line = css.getPropertyValue('--line').trim() || '#CBD5E1';
+      const gold = css.getPropertyValue('--gold').trim() || '#4F46E5';
+      const paper = css.getPropertyValue('--paper-in').trim() || '#FFFFFF';
 
       lctx.clearRect(0, 0, L.w, L.h);
       lctx.fillStyle = paper; lctx.fillRect(0, 0, L.w, L.h);
@@ -740,13 +730,13 @@
       // 위 이름 · 아래 결과
       const bw = Math.min(L.gap - 6, 88), bh = 34;
       for (let c = 0; c < L.n; c++) {
-        box(colX(c) - bw / 2, L.y0 - bh - 8, bw, bh, hue(c, L.n), L.names[c], '#100d09');
+        box(colX(c) - bw / 2, L.y0 - bh - 8, bw, bh, hue(c, L.n), L.names[c], '#0F172A');
         const shown = L.revealed.has(c);
         const win = shown && !/^꽝$/.test(L.results[c]);
         box(colX(c) - bw / 2, botY() + 8, bw, bh,
-            shown ? (win ? gold : '#332c22') : '#1c1813',
+            shown ? (win ? gold : '#F1F5F9') : '#E2E8F0',
             shown ? L.results[c] : '?',
-            shown ? (win ? '#100d09' : '#c3b492') : '#8d7c5e');
+            shown ? (win ? '#FFFFFF' : '#475569') : '#94A3B8');
       }
     }
 
@@ -1182,14 +1172,14 @@
       P.cam.y += (ty - P.cam.y) * k;
     }
 
-    const COLORS = { wall: '#6a5c46', gate: '#dcbb4c', peg: '#9b8a6a', bumper: '#e08163', spin: '#dcbb4c', drum: '#b9a0dc' };
+    const COLORS = { wall: '#475569', gate: '#F59E0B', peg: '#94A3B8', bumper: '#F43F5E', spin: '#F59E0B', drum: '#818CF8' };
 
     function drawBody(ctx, b) {
-      ctx.fillStyle = COLORS[b.plugin.kind] || '#6a5c46';
+      ctx.fillStyle = COLORS[b.plugin.kind] || '#475569';
       if (b.circleRadius) {
         ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius, 0, Math.PI * 2); ctx.fill();
         if (b.plugin.kind === 'bumper') {
-          ctx.strokeStyle = '#f6edd8'; ctx.lineWidth = 3;
+          ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(b.position.x, b.position.y, b.circleRadius - 5, 0, Math.PI * 2); ctx.stroke();
         }
         return;
@@ -1212,19 +1202,19 @@
       const ox = 10, oy = top;
       const X = (x) => ox + x * s, Y = (y) => oy + (y - P.minY) * s;
 
-      ctx.fillStyle = 'rgba(16,13,9,.8)';
+      ctx.fillStyle = 'rgba(15,23,42,.8)';
       ctx.fillRect(ox - 3, oy - 3, mw + 6, mh + 6);
-      ctx.strokeStyle = '#6a5c46'; ctx.lineWidth = 1;
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
       ctx.strokeRect(ox - 3, oy - 3, mw + 6, mh + 6);
 
       // 고정물은 점으로 얼추
-      ctx.fillStyle = 'rgba(155,138,106,.55)';
+      ctx.fillStyle = 'rgba(148,163,184,.55)';
       P.statics.forEach(b => {
         if (b === P.gate || b.plugin.kind === 'wall' && !b.circleRadius && b.bounds.max.y - b.bounds.min.y > 2000) return;
         const w = Math.max(1, (b.bounds.max.x - b.bounds.min.x) * s), h = Math.max(1, (b.bounds.max.y - b.bounds.min.y) * s);
         ctx.fillRect(X(b.bounds.min.x), Y(b.bounds.min.y), w, h);
       });
-      ctx.fillStyle = 'rgba(220,187,76,.8)';
+      ctx.fillStyle = 'rgba(245,158,11,.8)';
       ctx.fillRect(X(0), Y(GOAL), mw, 1.5);
 
       // 구슬
@@ -1235,7 +1225,7 @@
       });
       const t = leader();
       if (t) {
-        ctx.fillStyle = '#f6edd8';
+        ctx.fillStyle = '#F8FAFC';
         ctx.beginPath(); ctx.arc(X(t.position.x), Y(t.position.y), 3, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = t.plugin.color;
         ctx.beginPath(); ctx.arc(X(t.position.x), Y(t.position.y), 1.8, 0, Math.PI * 2); ctx.fill();
@@ -1243,7 +1233,7 @@
 
       // 지금 보고 있는 곳
       const vw = cw / P.cam.z, vh = ch / P.cam.z;
-      ctx.strokeStyle = 'rgba(246,237,216,.8)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(248,250,252,.8)'; ctx.lineWidth = 1;
       ctx.strokeRect(X(Math.max(0, P.cam.x - vw / 2)), Y(P.cam.y - vh / 2), Math.min(W, vw) * s, vh * s);
     }
 
@@ -1253,7 +1243,7 @@
       const cw = pc.clientWidth, ch = pc.clientHeight;
       const ctx = pctx;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#100d09';
+      ctx.fillStyle = '#0F172A';
       ctx.fillRect(0, 0, cw, ch);
 
       ctx.translate(cw / 2, ch / 2);
@@ -1261,15 +1251,15 @@
       ctx.translate(-P.cam.x, -P.cam.y);
 
       // 코스 바탕
-      ctx.fillStyle = '#17130e';
+      ctx.fillStyle = '#1E293B';
       ctx.fillRect(0, P.minY - 200, W, H - P.minY + 200);
 
       // 결승선
       ctx.setLineDash([10, 8]);
-      ctx.strokeStyle = '#dcbb4c'; ctx.lineWidth = 3;
+      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(0, GOAL); ctx.lineTo(W, GOAL); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(220,187,76,.7)';
+      ctx.fillStyle = 'rgba(245,158,11,.7)';
       ctx.font = 'bold 22px ' + FONT();
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.fillText('결승선', W / 2, GOAL - 8);
@@ -1279,20 +1269,20 @@
       [[138, 22, WARP_IN[0]], [342, W - 22, WARP_IN[1]]].forEach(([ex, side, dst]) => {
         ctx.beginPath();
         ctx.moveTo(ex, 3000); ctx.lineTo(ex, 3050); ctx.lineTo(side, 3050); ctx.lineTo(side, dst.y - 30); ctx.lineTo(dst.x, dst.y - 30);
-        ctx.strokeStyle = 'rgba(185,160,220,.22)'; ctx.lineWidth = 22; ctx.stroke();
-        ctx.strokeStyle = 'rgba(185,160,220,.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); ctx.stroke();
+        ctx.strokeStyle = 'rgba(129,140,248,.22)'; ctx.lineWidth = 22; ctx.stroke();
+        ctx.strokeStyle = 'rgba(129,140,248,.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(185,160,220,.9)';
+        ctx.fillStyle = 'rgba(129,140,248,.9)';
         ctx.font = 'bold 13px ' + FONT();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('↩', ex, 2980);
         ctx.fillText('↓', dst.x, dst.y - 30);
       });
-      ctx.fillStyle = 'rgba(220,187,76,.8)';
+      ctx.fillStyle = 'rgba(245,158,11,.8)';
       ctx.font = 'bold 12px ' + FONT();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('결승', 240, 2975);
-      ctx.fillStyle = 'rgba(185,160,220,.6)';
+      ctx.fillStyle = 'rgba(129,140,248,.6)';
       ctx.font = 'bold 11px ' + FONT();
       ctx.fillText('되돌아감', 138, 3036); ctx.fillText('되돌아감', 342, 3036);
 
@@ -1301,7 +1291,7 @@
       P.marbles.forEach(m => {
         if (!m.plugin.warp || now - m.plugin.warp > 600) return;
         const p = (now - m.plugin.warp) / 600;
-        ctx.strokeStyle = `rgba(185,160,220,${1 - p})`; ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(129,140,248,${1 - p})`; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(m.position.x, m.position.y, R + 40 * p, 0, Math.PI * 2); ctx.stroke();
       });
 
@@ -1315,7 +1305,7 @@
       P.spinners.forEach(b => {
         if (b.bounds.max.y < vy0 || b.bounds.min.y > vy1) return;
         drawBody(ctx, b);
-        ctx.fillStyle = '#100d09';
+        ctx.fillStyle = '#0F172A';
         ctx.beginPath(); ctx.arc(b.plugin.ax, b.plugin.ay, 4, 0, Math.PI * 2); ctx.fill();
       });
 
@@ -1339,7 +1329,7 @@
           ctx.lineWidth = Math.max(2, 3 / P.cam.z);
           ctx.strokeStyle = 'rgba(0,0,0,.85)';
           ctx.strokeText(m.plugin.name, x, y - R - 2);
-          ctx.fillStyle = '#f6edd8';
+          ctx.fillStyle = '#F8FAFC';
           ctx.fillText(m.plugin.name, x, y - R - 2);
         }
         ctx.globalAlpha = 1;
@@ -1353,14 +1343,14 @@
         const hud = `${P.finished.length} / ${P.marbles.length} 도착` + (ts < 1 ? '  ·  슬로우' : '') + (P.fast ? '  ·  ⏩' : '');
         ctx.font = 'bold 12px ' + FONT();
         ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-        ctx.fillStyle = 'rgba(16,13,9,.7)';
+        ctx.fillStyle = 'rgba(15,23,42,.7)';
         ctx.fillRect(6, ch - 28, ctx.measureText(hud).width + 14, 22);
-        ctx.fillStyle = 'rgba(246,237,216,.85)';
+        ctx.fillStyle = 'rgba(248,250,252,.85)';
         ctx.fillText(hud, 13, ch - 10);
       } else if (P.state === 'idle' && !P.marbles.length) {
         ctx.font = '15px ' + FONT();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#8d7c5e';
+        ctx.fillStyle = '#94A3B8';
         ctx.fillText(haveMatter ? '위에 참가자를 적으면 구슬이 나타납니다' : '물리 엔진을 불러오지 못했습니다', cw / 2, ch / 2);
       }
     }
@@ -1643,9 +1633,9 @@
     function raceDraw() {
       const css = getComputedStyle(document.documentElement);
       const v = (k, d) => css.getPropertyValue(k).trim() || d;
-      const line = v('--line', '#6a5c46'), soft = v('--line-soft', '#443a2c');
-      const ink = v('--ink', '#f6edd8'), dim = v('--ink-dim', '#c3b492'), faint = v('--ink-faint', '#8d7c5e');
-      const gold = v('--gold', '#dcbb4c'), paper = v('--paper-in', '#100d09');
+      const line = v('--line', '#CBD5E1'), soft = v('--line-soft', '#E2E8F0');
+      const ink = v('--ink', '#0F172A'), dim = v('--ink-dim', '#475569'), faint = v('--ink-faint', '#94A3B8');
+      const gold = v('--gold', '#4F46E5'), paper = v('--paper-in', '#FFFFFF');
       const font = getComputedStyle(document.body).fontFamily;
       const { w, h, laneH, nameW, x0, x1, top } = RC;
       const ctx = rctx;
@@ -1663,7 +1653,7 @@
       RC.runners.forEach((r, i) => {
         const y = top + i * laneH, cy = y + laneH / 2;
         // 줄
-        if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(0, y, w, laneH); }
+        if (i % 2 === 0) { ctx.fillStyle = 'rgba(15,23,42,.03)'; ctx.fillRect(0, y, w, laneH); }
         ctx.strokeStyle = soft; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, y + laneH - .5); ctx.lineTo(w, y + laneH - .5); ctx.stroke();
 
@@ -1697,7 +1687,7 @@
       const cell = 5;
       for (let yy = top, k = 0; yy < h - 8; yy += cell, k++) {
         for (let c = 0; c < 2; c++) {
-          ctx.fillStyle = (k + c) % 2 ? ink : '#000';
+          ctx.fillStyle = (k + c) % 2 ? '#FFFFFF' : '#0F172A';
           ctx.fillRect(x1 - cell + c * cell, yy, cell, Math.min(cell, h - 8 - yy));
         }
       }
@@ -1711,9 +1701,9 @@
         ctx.beginPath(); ctx.arc(x, cy + bob, rad, 0, Math.PI * 2);
         ctx.fillStyle = r.color; ctx.fill();
         ctx.lineWidth = r.rank === 1 ? 3 : 2;
-        ctx.strokeStyle = r.rank === 1 ? gold : 'rgba(0,0,0,.55)'; ctx.stroke();
+        ctx.strokeStyle = r.rank === 1 ? gold : 'rgba(15,23,42,.35)'; ctx.stroke();
         if (r.rank) {
-          ctx.fillStyle = paper; ctx.textAlign = 'center';
+          ctx.fillStyle = '#0F172A'; ctx.textAlign = 'center';
           ctx.font = `bold ${r.rank > 9 ? Math.max(8, rad * .9) : Math.max(9, rad * 1.1)}px ${font}`;
           ctx.fillText(r.rank, x, cy + 1);
         } else if (r.tag) {
@@ -1726,7 +1716,7 @@
       // 카운트다운
       if (RC.state === 'count') {
         const k = Math.ceil(RC.count / 0.8);
-        ctx.fillStyle = 'rgba(16,13,9,.55)'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(248,250,252,.75)'; ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = gold; ctx.textAlign = 'center';
         ctx.font = `bold ${Math.min(72, h * .4)}px ${font}`;
         ctx.fillText(k > 0 ? k : '출발!', w / 2, h / 2);
