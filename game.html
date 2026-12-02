@@ -496,7 +496,8 @@
       return a;
     }
 
-    const hue = (i, n) => `hsl(${Math.round(360 / n * i)} 70% 62%)`;
+    // 참가자 구분색 — 눈이 편하도록 채도를 낮춘 차분한 색
+    const hue = (i, n) => `hsl(${Math.round(360 / n * i)} 28% 56%)`;
 
     /* ==========================================================
        참가자 — "이름*3" 은 같은 이름 세 개로 펼칩니다
@@ -730,7 +731,7 @@
       // 위 이름 · 아래 결과
       const bw = Math.min(L.gap - 6, 88), bh = 34;
       for (let c = 0; c < L.n; c++) {
-        box(colX(c) - bw / 2, L.y0 - bh - 8, bw, bh, hue(c, L.n), L.names[c], '#0F172A');
+        box(colX(c) - bw / 2, L.y0 - bh - 8, bw, bh, '#F1F5F9', L.names[c], '#0F172A');
         const shown = L.revealed.has(c);
         const win = shown && !/^꽝$/.test(L.results[c]);
         box(colX(c) - bw / 2, botY() + 8, bw, bh,
