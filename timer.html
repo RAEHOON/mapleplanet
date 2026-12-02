@@ -11,103 +11,49 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1c1813">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta name="theme-color" content="#F8FAFC">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="assets/app.css">
   <style>
     /* ============================================================
-       디자인 토큰 — 색/간격/모양을 여기 한 곳에서만 관리합니다.
+       색 토큰 — assets/app.css 와 같은 값입니다.
+       PIP 창에도 이 style 이 그대로 복사되므로 값을 글자 그대로 적어 둡니다.
        ============================================================ */
     :root {
-      /* 가죽장정 — 계산기와 같은 디자인 언어에 바탕만 뒤집었습니다.
-         타이머는 게임을 하면서 곁눈으로 보는 화면이라 어두운 바탕에
-         밝은 글씨가 훨씬 잘 읽힙니다. */
-      --bg-deep:      #14110d;
-      --bg-mid:       #1c1813;
-      --panel:        #262019;
-      --panel-top:    #2f2820;
-      --line:         #6a5c46;   /* 테두리 */
-      --line-soft:    #443a2c;   /* 가는 괘선 */
-
-      --ink:          #f6edd8;
-      --ink-dim:      #c3b492;
-      --ink-faint:    #8d7c5e;
-
-      --paper-in:     #100d09;   /* 입력칸·자릿수 타일 안쪽 */
-
-      --gold:         #dcbb4c;   /* 강조 = 금박 */
-      --gold-deep:    #c9a227;
-      --warn:         #f0a63c;   /* 1단계 경고 */
-      --danger:       #e2543a;   /* 2단계 경고 */
-      --ok:           #6fae72;
-
-      /* 각지게 — 라운드 없음 */
-      --radius-lg:    0;
-      --radius-md:    0;
-      --radius-sm:    0;
-
-      /* 번짐 없는 각진 그림자 */
-      --shadow-panel: 5px 5px 0 rgba(0,0,0,.45);
-      --shadow-key:   3px 3px 0 rgba(0,0,0,.5);
-
-      --font-display: 'Gulim', '굴림', 'Malgun Gothic', sans-serif;
-      --font-ui:      'Gulim', '굴림', 'Malgun Gothic', sans-serif;
-      --font-num:     'Gulim', '굴림', 'Malgun Gothic', sans-serif;
+      --bg:          #F8FAFC;
+      --surface:     #FFFFFF;
+      --surface-2:   #F1F5F9;
+      --text:        #0F172A;
+      --text-muted:  #64748B;
+      --text-faint:  #94A3B8;
+      --line-c:      #E2E8F0;
+      --line-soft-c: #F1F5F9;
+      --accent:      #4F46E5;
+      --accent-fg:   #FFFFFF;
+      --accent-soft: #EEF2FF;
+      --warn:        #F59E0B;   /* 1단계 경고 */
+      --danger:      #E11D48;   /* 2단계 경고 */
+      --ok:          #16A34A;
+      --shadow:      0 1px 2px rgba(15, 23, 42, .04);
+      --font:        Pretendard, -apple-system, 'Malgun Gothic', system-ui, sans-serif;
     }
 
     * { box-sizing: border-box; }
 
-    html, body { height: 100%; }
-
     body {
       margin: 0;
-      padding: 28px 16px 64px;
-      font-family: var(--font-ui);
-      color: var(--ink);
-      background: var(--bg-mid);
+      padding-bottom: 64px;
+      font-family: var(--font);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      background: var(--bg);
       -webkit-font-smoothing: antialiased;
     }
 
     /* ============================================================
-       헤더
+       머리
        ============================================================ */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      max-width: 1180px;
-      margin: 0 auto 20px;
-    }
-
-    .eyebrow { font-size: 13px; color: var(--ink-dim); letter-spacing: .18em; }
-
-    header {
-      text-align: center;
-      max-width: 1180px;
-      margin: 0 auto 22px;
-      border-top: 4px solid var(--gold);
-      border-bottom: 4px solid var(--gold);
-    }
-
-    h1 {
-      font-family: var(--font-display);
-      font-size: clamp(1.7rem, 5.5vw, 2.7rem);
-      font-weight: 800;
-      letter-spacing: .12em;
-      margin: 0;
-      padding: 22px 8px 8px;
-      border-bottom: 1px solid var(--line);
-      color: var(--ink);
-      text-wrap: balance;
-    }
-
-    .subtitle {
-      color: var(--ink-dim);
-      font-size: .95rem;
-      margin: 0;
-      padding: 9px 8px 18px;
-    }
+    .page-head { max-width: 1180px; margin-left: auto; margin-right: auto; }
 
     /* ============================================================
        상단 툴바 — 전체 제어
@@ -115,73 +61,66 @@
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
       gap: 8px;
       max-width: 1180px;
-      margin: 18px auto 26px;
+      margin: 0 auto 22px;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
     }
 
-    /* 게임 UI 느낌의 입체 버튼 (공통) */
     .btn {
-      font-family: var(--font-ui);
-      font-size: .95rem;
-      color: var(--ink);
-      background: linear-gradient(180deg, var(--panel-top), var(--panel));
-      border: 2px solid var(--line);
-      border-radius: var(--radius-md);
-      padding: 9px 15px;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 8px;
+      padding: 8px 13px;
       cursor: pointer;
-      box-shadow: var(--shadow-key);
-      transition: transform .08s, box-shadow .08s, border-color .15s, background .15s;
+      transition: background .12s, border-color .12s;
       -webkit-tap-highlight-color: transparent;
     }
-    .btn:hover  { border-color: var(--gold); }
-    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
-    .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-
-    .btn.on {
-      border-color: var(--gold);
-      background: var(--gold);
-      color: var(--paper-in);
-    }
+    .btn:hover  { background: var(--surface-2); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn.on { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
     /* ============================================================
        타이머 그리드
        ============================================================ */
     .grid {
       display: grid;
-      /* 최소 폭 = [지우기][다시시작][분초] 한 줄이 들어가는 크기.
-         이보다 좁히면 시간 줄이 카드 밖으로 삐져나옵니다. */
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 18px;
+      /* 최소 폭 = [지우기][다시시작][분초] 한 줄이 들어가는 크기. */
+      grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+      gap: 16px;
       max-width: 1180px;
       margin: 0 auto;
     }
 
     .card {
-      /* --base 는 사용자가 고른 고유 색(JS가 인라인으로 지정).
+      /* --base 는 기본 색(JS가 인라인으로 지정).
          --accent 는 경고 단계에 따라 덮어써지는 실제 표시색입니다. */
-      --base: var(--gold);
+      --base: #4F46E5;
       --accent: var(--base);
       position: relative;
-      background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel) 100%);
-      border: 2px solid var(--line);
-      border-radius: var(--radius-lg);
-      padding: 14px 14px 16px;
-      box-shadow: var(--shadow-panel);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: var(--shadow);
       transition: border-color .25s, box-shadow .25s;
     }
-
-    /* 광택은 지면이 밝아진 뒤로 보이지도 어울리지도 않아 뺐습니다. */
     .card::before { display: none; }
+    .card.running { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
-    .card.running { border-color: var(--accent); }
-
-    /* ---------- 카드 헤더: 색 선택 + 이름 ---------- */
+    /* ---------- 카드 헤더: 이름 ---------- */
     .card-head {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       margin-bottom: 12px;
       position: relative;
       z-index: 1;
@@ -190,27 +129,27 @@
     .name {
       flex: 1 1 auto;
       min-width: 0;
-      font-family: var(--font-ui);
-      font-size: 1.05rem;
-      color: var(--ink);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
       background: transparent;
-      border: 2px solid transparent;
-      border-radius: var(--radius-sm);
-      padding: 4px 7px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 8px;
       transition: background .15s, border-color .15s;
     }
-    .name:hover  { background: rgba(255,255,255,.07); }
-    .name:focus  { outline: none; background: var(--paper-in); border-color: var(--base); }
+    .name:hover  { background: var(--surface-2); }
+    .name:focus  { outline: none; background: var(--surface); border-color: var(--base); box-shadow: 0 0 0 3px var(--accent-soft); }
 
     .laps {
       flex: 0 0 auto;
-      font-size: .8rem;
-      color: var(--ink-faint);
-      font-family: var(--font-num);
+      font-size: 12px;
+      color: var(--text-faint);
       min-width: 34px;
       text-align: right;
     }
-    .laps.has { color: var(--accent); }
+    .laps.has { color: var(--accent); font-weight: 700; }
 
     /* ---------- 시간 표시: 다시 시작 버튼 + 자릿수 타일 ---------- */
     .time-row {
@@ -218,7 +157,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      margin-bottom: 11px;
+      margin-bottom: 12px;
       position: relative;
       z-index: 1;
       min-width: 0;
@@ -239,64 +178,56 @@
       justify-content: center;
       width: 42px;
       height: 56px;
-      font-family: var(--font-num);
-      font-size: 2.2rem;
-      font-weight: 700;
+      font-family: var(--font);
+      font-size: 2.1rem;
+      font-weight: 800;
       line-height: 1;
       text-align: center;
       padding: 0;
-      /* 숫자 자체는 가장 밝게. 상태는 아래에서 덮어씁니다. */
-      color: var(--ink);
-      background: var(--paper-in);
-      border: 2px solid var(--line);
-      border-radius: var(--radius-sm);
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--line-c);
+      border-radius: 8px;
       transition: color .2s, border-color .2s, background .2s;
       -webkit-tap-highlight-color: transparent;
       appearance: none;
     }
-    .d:focus {
-      outline: none;
-      border-color: var(--gold);
-      background: #1a1510;
-    }
-    .d::selection { background: var(--gold); color: var(--paper-in); }
+    .d:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .d::selection { background: var(--accent); color: var(--accent-fg); }
 
     .colon {
-      font-family: var(--font-num);
-      font-size: 1.9rem;
-      font-weight: 700;
-      color: var(--ink-dim);
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text-faint);
       padding-bottom: 6px;
     }
 
     /* 대기 상태는 한 톤 낮추되, 읽는 데 지장 없을 만큼만 낮춥니다 */
-    .card.idle .d { color: #a1927a; }
+    .card.idle .d { color: var(--text-muted); }
 
-    /* 일시정지는 '대기'와 구분되도록 금박으로 남깁니다 */
-    .card.paused .d { color: var(--gold); }
+    /* 일시정지는 '대기'와 구분되도록 강조색으로 남깁니다 */
+    .card.paused .d { color: var(--accent); }
 
     /* 임박하면 숫자 색이 곧 경고입니다 */
     .card.warn .d   { color: var(--warn); }
     .card.danger .d { color: var(--danger); }
 
-    /* ---------- EXP 바 스타일 진행바 ---------- */
+    /* ---------- 진행바 ---------- */
     .bar {
       position: relative;
-      height: 15px;
-      background: #100d09;
-      border: 2px solid var(--line);
-      border-radius: 0;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 13px;
+      margin-bottom: 14px;
       z-index: 1;
     }
-
     .bar-fill {
       position: absolute;
       left: 0; top: 0; bottom: 0;
       width: 0;
       background: var(--accent);
-      border-radius: 0;
+      border-radius: 999px;
       transition: width .2s linear, background-color .3s;
     }
     .bar-fill::after { display: none; }
@@ -306,62 +237,57 @@
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
-      margin-bottom: 11px;
+      margin-bottom: 10px;
       position: relative;
       z-index: 1;
     }
-
     .chip {
-      /* 7개가 카드 폭에 맞춰 두 줄로 고르게 나뉘도록 basis 를 줍니다 */
       flex: 1 1 44px;
-      font-family: var(--font-ui);
-      font-size: .82rem;
-      color: var(--ink-dim);
-      background: var(--paper-in);
-      border: 2px solid var(--line-soft);
-      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 6px;
       padding: 6px 4px;
       cursor: pointer;
       transition: color .15s, border-color .15s, background .15s;
       -webkit-tap-highlight-color: transparent;
     }
-    .chip:hover { color: var(--ink); border-color: var(--base); }
-    .chip.sel   { color: var(--paper-in); background: var(--base); border-color: var(--base); font-weight: bold; }
-    .chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .chip:hover { color: var(--text); border-color: var(--base); }
+    .chip.sel   { color: var(--accent-fg); background: var(--base); border-color: var(--base); }
+    .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ---------- 미세 조절 (±1 · ±3 · ±5초) ---------- */
     .steps {
       display: flex;
       gap: 4px;
-      margin-bottom: 11px;
+      margin-bottom: 10px;
       position: relative;
       z-index: 1;
     }
-
     .steps-grp { display: flex; gap: 4px; flex: 1 1 0; }
-
     .step {
       flex: 1 1 0;
       min-width: 0;
-      font-family: var(--font-num);
-      font-size: .88rem;
-      color: var(--ink-dim);
-      background: var(--paper-in);
-      border: 2px solid var(--line-soft);
-      border-radius: var(--radius-sm);
-      padding: 5px 2px;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 6px 2px;
       cursor: pointer;
-      transition: color .15s, border-color .15s, background .15s, transform .08s;
+      transition: color .15s, border-color .15s, background .15s;
       -webkit-tap-highlight-color: transparent;
     }
-    .step:active { transform: translateY(2px); }
-    .step.minus:hover { color: var(--warn); border-color: var(--warn); }
-    .step.plus:hover  { color: var(--ok);   border-color: var(--ok); }
-    .step:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-
-    /* 최소/최대에 닿으면 더 못 누른다는 걸 보여줍니다 */
-    .step:disabled { opacity: .3; cursor: default; }
-    .step:disabled:hover { color: var(--ink-dim); border-color: var(--line-soft); }
+    .step.minus:hover { color: var(--warn); border-color: var(--warn); background: var(--surface); }
+    .step.plus:hover  { color: var(--ok);   border-color: var(--ok);   background: var(--surface); }
+    .step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .step:disabled { opacity: .35; cursor: default; }
+    .step:disabled:hover { color: var(--text-muted); border-color: transparent; background: var(--surface-2); }
 
     /* ---------- 직접 입력 ---------- */
     .manual {
@@ -373,21 +299,21 @@
       position: relative;
       z-index: 1;
     }
-
     .manual input {
       width: 58px;
-      font-family: var(--font-num);
-      font-size: 1.1rem;
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 600;
       text-align: center;
-      color: var(--ink);
-      background: var(--paper-in);
-      border: 2px solid var(--line);
-      border-radius: var(--radius-sm);
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 6px;
       padding: 6px 4px;
       transition: border-color .15s;
     }
-    .manual input:focus { outline: none; border-color: var(--base); }
-    .manual label { font-size: .85rem; color: var(--ink-faint); }
+    .manual input:focus { outline: none; border-color: var(--base); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .manual label { font-size: 13px; color: var(--text-muted); }
 
     /* ---------- 컨트롤 ---------- */
     .controls {
@@ -405,21 +331,20 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-family: var(--font-ui);
-      font-size: 1.02rem;
-      color: var(--paper-in);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-fg);
       background: var(--accent);
-      border: 2px solid var(--line);
-      border-radius: var(--radius-md);
-      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      padding: 11px;
       cursor: pointer;
-      box-shadow: var(--shadow-key);
-      transition: transform .08s, box-shadow .08s, filter .15s;
+      transition: filter .15s;
       -webkit-tap-highlight-color: transparent;
     }
     .btn-main:hover  { filter: brightness(1.08); }
-    .btn-main:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
-    .btn-main:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .btn-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* 지우기 — 되돌릴 수 없는 조작이라 한 톤 낮춰 둡니다 */
     .btn-clear {
@@ -427,61 +352,51 @@
       width: 36px;
       height: 36px;
       padding: 0;
-      font-family: var(--font-num);
-      font-size: 1.05rem;
-      color: var(--ink-faint);
+      font-family: var(--font);
+      font-size: 15px;
+      color: var(--text-faint);
       background: transparent;
-      border: 2px solid var(--line-soft);
-      border-radius: var(--radius-md);
+      border: 1px solid var(--line-c);
+      border-radius: 8px;
       cursor: pointer;
       transition: color .15s, border-color .15s;
       -webkit-tap-highlight-color: transparent;
     }
     .btn-clear:hover { color: var(--danger); border-color: var(--danger); }
-    .btn-clear:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .btn-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .btn-reset {
       flex: 0 0 auto;
       width: 44px;
       height: 44px;
-      font-size: 1.25rem;
-      color: var(--ink-dim);
-      background: linear-gradient(180deg, var(--panel-top), var(--panel));
-      border: 2px solid var(--line);
-      border-radius: var(--radius-md);
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 8px;
       cursor: pointer;
-      box-shadow: var(--shadow-key);
-      transition: transform .08s, box-shadow .08s, color .15s, border-color .15s;
+      transition: color .15s, border-color .15s;
       -webkit-tap-highlight-color: transparent;
     }
-    .btn-reset:hover  { color: var(--ink); border-color: var(--warn); }
-    .btn-reset:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
-    .btn-reset:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .btn-reset:hover  { color: var(--text); border-color: var(--warn); }
+    .btn-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ============================================================
        임박 경고 — 3단계로 강해집니다
        ============================================================ */
-
-    /* 1단계 · 30초 이하: 색이 주황으로 바뀝니다 */
     .card.warn { --accent: var(--warn); }
-
-    /* 2단계 · 10초 이하: 빨강 + 숫자 점멸 + 카드 테두리 맥동 */
     .card.danger { --accent: var(--danger); }
 
-    .card.danger .d {
-      animation: digit-blink .5s steps(1, end) infinite;
-    }
+    .card.danger .d { animation: digit-blink .5s steps(1, end) infinite; }
     @keyframes digit-blink {
-      0%,  49% { color: var(--danger);  background: var(--paper-in); border-color: var(--danger); }
-      50%,100% { color: #1c1813;        background: var(--danger);  border-color: var(--danger); }
+      0%,  49% { color: var(--danger);  background: var(--surface); border-color: var(--danger); }
+      50%,100% { color: #FFFFFF;        background: var(--danger);  border-color: var(--danger); }
     }
 
-    .card.danger {
-      animation: card-alarm .5s ease-in-out infinite;
-    }
+    .card.danger { animation: card-alarm .5s ease-in-out infinite; }
     @keyframes card-alarm {
-      0%,100% { border-color: var(--danger); box-shadow: var(--shadow-panel), 0 0 0 2px rgba(226,84,58,.30); }
-      50%     { border-color: var(--danger); box-shadow: var(--shadow-panel), 0 0 0 7px rgba(226,84,58,.40); }
+      0%,100% { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(225,29,72,.25); }
+      50%     { border-color: var(--danger); box-shadow: 0 0 0 7px rgba(225,29,72,.30); }
     }
 
     /* 3단계 · 5초 이하: 카드가 흔들립니다 */
@@ -495,9 +410,9 @@
     /* 완료 순간 · 카드가 한 번 크게 튑니다 */
     .card.done { animation: done-pop .6s ease-out; }
     @keyframes done-pop {
-      0%   { transform: scale(1);    box-shadow: var(--shadow-panel), 0 0 0 0 rgba(220,187,76,.55); }
-      25%  { transform: scale(1.05); box-shadow: var(--shadow-panel), 0 0 0 10px rgba(220,187,76,.55); }
-      100% { transform: scale(1);    box-shadow: var(--shadow-panel), 0 0 0 0 rgba(220,187,76,0); }
+      0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(79,70,229,.45); }
+      25%  { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(79,70,229,.35); }
+      100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(79,70,229,0); }
     }
 
     /* 완료 순간 · 화면 전체 플래시 */
@@ -507,12 +422,12 @@
       z-index: 900;
       pointer-events: none;
       opacity: 0;
-      background: var(--ink);
+      background: var(--accent);
     }
     #flash.on { animation: flash .6s ease-out; }
     @keyframes flash {
       0%   { opacity: 0; }
-      12%  { opacity: .6; }
+      12%  { opacity: .35; }
       100% { opacity: 0; }
     }
 
@@ -532,45 +447,40 @@
       pointer-events: none;
       width: min(92vw, 420px);
     }
-
     .toast {
       display: flex;
       align-items: center;
       gap: 10px;
       width: 100%;
-      font-size: 1rem;
-      color: var(--paper-in);
-      background: var(--accent, var(--gold));
-      border: 2px solid var(--line);
-      border-radius: var(--radius-md);
-      padding: 11px 15px;
-      box-shadow: var(--shadow-key);
+      font-size: 14px;
+      color: #FFFFFF;
+      background: var(--text);
+      border-left: 4px solid var(--accent, #4F46E5);
+      border-radius: 8px;
+      padding: 12px 15px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, .25);
       animation: toast-in .3s ease-out, toast-out .4s ease-in 3.4s forwards;
     }
-    .toast b { font-family: var(--font-display); }
     @keyframes toast-in  { from { opacity: 0; transform: translateY(-18px); } }
     @keyframes toast-out { to   { opacity: 0; transform: translateY(-18px); } }
 
     /* ============================================================
-       PIP 창 — 실제 DOM을 통째로 옮겨오므로 창 안에서도 조작이 그대로
-       됩니다. 배치는 하나뿐입니다: 타이머 한 개가 딱 한 줄.
-       [색] [이름] [남은시간] [−5 −3 −1] [재생] [+1 +3 +5] [리셋]
+       PIP 창 — 타이머 한 개가 딱 한 줄.
+       [이름] [남은시간] [−5 −3 −1] [재생] [+1 +3 +5] [리셋]
        ============================================================ */
     body.pip-mode { padding: 6px; }
 
     body.pip-mode .toolbar {
       margin: 0 0 6px;
       gap: 4px;
+      padding: 4px;
       justify-content: flex-start;
       max-width: none;
-    }
-    body.pip-mode .btn {
-      padding: 4px 8px;
-      font-size: .76rem;
-      border-width: 1px;
-      border-radius: 0;
+      border: 0;
       box-shadow: none;
+      background: transparent;
     }
+    body.pip-mode .btn { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
 
     body.pip-mode .grid { grid-template-columns: 1fr; gap: 4px; max-width: none; }
 
@@ -579,11 +489,10 @@
       align-items: center;
       gap: 6px;
       padding: 5px 7px 9px;
-      border-width: 1px;
+      border-radius: 8px;
       box-shadow: none;
     }
 
-    /* 묶음 상자를 걷어내 버튼들이 카드의 직계 자식으로 한 줄에 섭니다. */
     body.pip-mode .steps,
     body.pip-mode .controls { display: contents; }
 
@@ -595,90 +504,66 @@
 
     body.pip-mode .steps-grp { display: flex; gap: 2px; flex: 0 0 auto; }
 
-    /* 진행바는 행 아래쪽에 얇게 깔립니다 — 줄이 두 줄로 늘어나지 않도록. */
+    /* 진행바는 행 아래쪽에 얇게 깔립니다 */
     body.pip-mode .bar {
       position: absolute;
-      left: 1px; right: 1px; bottom: 1px;
+      left: 6px; right: 6px; bottom: 2px;
       height: 3px;
       margin: 0;
-      border: none;
-      background: #100d09;
     }
 
-    /* 프리셋 칩과 직접 입력은 한 줄에 들어갈 자리가 없어 뺍니다. */
     body.pip-mode .chips,
     body.pip-mode .manual { display: none; }
 
-    /* 이름칸은 글자 수에 맞춰 늘고 줄어듭니다. 남는 폭은 뒤(--name-w 다음)로
-       몰아서, 줄마다 남은시간과 버튼이 같은 자리에 서게 합니다. */
     body.pip-mode .name {
-      font-size: .8rem;
+      font-size: 12px;
       padding: 1px 3px;
-      border-width: 1px;
       flex: 0 1 auto;
       width: var(--name-w, auto);
       min-width: 3em;
       max-width: 12em;
       field-sizing: content;
     }
-    body.pip-mode .laps   { font-size: .65rem; min-width: 0; }
+    body.pip-mode .laps   { font-size: 10px; min-width: 0; }
 
-    /* 남은 시간이 이 창의 주인공입니다 — 정사각 타일로 키웁니다. */
     body.pip-mode .digits { gap: 2px; }
     body.pip-mode .d {
       width: 34px;
       height: 34px;
-      font-size: 1.7rem;
-      border-width: 2px;
+      font-size: 1.6rem;
+      border-radius: 6px;
     }
-    body.pip-mode .colon { font-size: 1.35rem; padding: 0 2px; }
+    body.pip-mode .colon { font-size: 1.3rem; padding: 0 2px; }
 
     body.pip-mode .step {
       flex: 0 0 auto;
       width: 25px;
       padding: 4px 0;
-      font-size: .74rem;
-      border-width: 1px;
+      font-size: 11px;
     }
 
     body.pip-mode .btn-main {
       flex: 0 0 auto;
       width: 34px;
       gap: 0;
-      padding: 6px 0;
-      font-size: .95rem;
-      border-width: 1px;
-      box-shadow: none;
+      padding: 7px 0;
+      font-size: 14px;
+      border-radius: 6px;
     }
     body.pip-mode .btn-main .lbl { display: none; }
 
-    body.pip-mode .btn-reset {
-      flex: 0 0 auto;
-      width: 28px;
-      height: 28px;
-      font-size: 1rem;
-      border-width: 1px;
-      box-shadow: none;
-    }
+    body.pip-mode .btn-reset { flex: 0 0 auto; width: 28px; height: 28px; font-size: 1rem; border-radius: 6px; }
+    body.pip-mode .btn-clear { width: 24px; height: 24px; font-size: 12px; border-radius: 6px; }
 
-    body.pip-mode .btn-clear {
-      width: 24px;
-      height: 24px;
-      font-size: .85rem;
-      border-width: 1px;
-    }
-
-    /* 흔들림은 옆 칸을 밀어내므로 한 줄 배치에서는 끕니다. */
     body.pip-mode .card.critical .digits { animation: none; }
 
-    /* ---------- PIP에 담지 않은 타이머 ----------
-       아주 감춰 버리면 PIP 안에서 되돌릴 방법이 없어, 이름줄만 남깁니다. */
+    /* PIP에 담지 않은 타이머 — 이름줄만 남깁니다. */
     body.pip-mode .card.pip-off { padding: 3px 7px; opacity: .72; }
     body.pip-mode .card.pip-off .time-row,
     body.pip-mode .card.pip-off .steps-grp,
     body.pip-mode .card.pip-off .btn-main,
     body.pip-mode .card.pip-off .bar { display: none; }
-    body.pip-mode .card.pip-off .name { font-size: .72rem; }
+    body.pip-mode .card.pip-off .name { font-size: 11px; }
 
     /* ---------- PIP 담기 토글 ---------- */
     .pip-pick {
@@ -689,93 +574,65 @@
       width: 30px;
       height: 30px;
       padding: 0;
-      color: var(--ink-faint);
+      color: var(--text-faint);
       background: transparent;
-      border: 2px solid var(--line-soft);
-      border-radius: 0;
+      border: 1px solid var(--line-c);
+      border-radius: 6px;
       cursor: pointer;
       transition: color .15s, border-color .15s, background .15s;
       -webkit-tap-highlight-color: transparent;
     }
-    .pip-pick:hover { color: var(--ink); border-color: var(--line); }
-    .pip-pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-    .pip-pick[aria-pressed="true"] {
-      color: var(--paper-in);
-      background: var(--gold);
-      border-color: var(--gold);
-    }
-    body.pip-mode .pip-pick { width: 22px; height: 22px; border-width: 1px; margin-right: auto; }
+    .pip-pick:hover { color: var(--text); border-color: var(--text-faint); }
+    .pip-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pip-pick[aria-pressed="true"] { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+    body.pip-mode .pip-pick { width: 22px; height: 22px; margin-right: auto; }
 
     /* 캔버스 방식 PIP (Document PIP 미지원 브라우저 대비용) */
     #pip-canvas, #pip-video { position: fixed; left: -9999px; top: -9999px; }
 
     footer {
+      max-width: 1180px;
+      margin: 44px auto 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--line-c);
       text-align: center;
-      color: var(--ink-faint);
-      font-size: .8rem;
-      margin-top: 44px;
+      color: var(--text-muted);
+      font-size: 12px;
       line-height: 1.7;
     }
-
-    /* ============================================================
-       모바일
-       ============================================================ */
-    @media (max-width: 520px) {
-      body { padding: 20px 12px 48px; }
-      .grid { gap: 14px; }
-      .d { width: 42px; height: 56px; font-size: 2.2rem; }
-    }
-
-    /* 도구모음으로 돌아가는 링크 */
-    .home {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      color: var(--ink-dim);
-      text-decoration: none;
-      font-size: .92rem;
-      padding: 6px 14px;
-      border: 2px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--panel);
-    }
-    .home:hover { color: var(--ink); border-color: var(--gold); }
 
     /* ============================================================
        좁은 화면 — 손가락으로 누르는 크기(44px)를 확보합니다
        ============================================================ */
     @media (max-width: 560px) {
-      body { padding: 16px 10px 48px; }
-
-      .toolbar { gap: 6px; margin: 14px auto 20px; }
-      .btn { padding: 11px 14px; }
+      .toolbar { gap: 6px; margin-bottom: 18px; }
+      .btn { padding: 10px 12px; }
 
       .grid { grid-template-columns: 1fr; gap: 14px; }
 
-      .name { min-height: 44px; font-size: 1rem; }
+      .name { min-height: 44px; font-size: 15px; }
       .pip-pick { width: 40px; height: 40px; }
 
-      /* 프리셋 칩은 네 칸 격자로 — 마지막 줄 하나가 통째로 늘어나지 않게 */
       .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
       .chip { min-height: 44px; padding: 6px 2px; }
 
       .steps { gap: 6px; }
       .step { min-height: 44px; }
 
-      .manual input { min-height: 44px; font-size: 1.15rem; }
+      .manual input { min-height: 44px; }
 
-      .btn-clear { width: 44px; height: 44px; font-size: 1.15rem; }
+      .btn-clear { width: 44px; height: 44px; }
       .btn-reset { width: 52px; height: 52px; }
       .btn-main { padding: 13px; }
 
       .time-row { gap: 8px; }
-      .d { width: 42px; height: 56px; font-size: 2.2rem; }
-      .colon { font-size: 1.8rem; }
+      .d { width: 42px; height: 56px; font-size: 2.1rem; }
+      .colon { font-size: 1.7rem; }
     }
 
-    /* 아주 좁은 화면(360 이하)에서는 자릿수를 한 단계 더 줄입니다 */
+    /* 아주 좁은 화면(380 이하)에서는 자릿수를 한 단계 더 줄입니다 */
     @media (max-width: 380px) {
-      .d { width: 37px; height: 50px; font-size: 1.95rem; }
+      .d { width: 37px; height: 50px; font-size: 1.85rem; }
       .btn-reset { width: 46px; height: 46px; }
       .time-row { gap: 6px; }
     }
@@ -787,24 +644,20 @@
       .card.critical .digits,
       .card.done,
       #flash.on { animation: none !important; }
-      .card.danger .d { color: #1c1813; background: var(--danger); border-color: var(--danger); }
+      .card.danger .d { color: #FFFFFF; background: var(--danger); border-color: var(--danger); }
     }
   </style>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+  <script src="assets/shell.js"></script>
 
   <div id="flash"></div>
   <div id="toasts"></div>
 
-  <div class="topbar">
-    <a class="home" href="index.html">← 뒤로가기</a>
-    <span class="eyebrow">플래닛 도우미</span>
-  </div>
-
-  <header>
+  <header class="page-head">
     <h1>유혹 타이머</h1>
-    <p class="subtitle">시간이 끝나면 자동으로 다시 돌아 무한 반복됩니다 (최대 60분)</p>
+    <p>시간이 끝나면 자동으로 다시 돌아 무한 반복됩니다 (최대 60분)</p>
   </header>
 
   <div class="toolbar">
@@ -843,8 +696,8 @@
 
     // 타이머별 색을 없앴습니다. 색이 '어느 타이머인가'를 뜻하면
     // 정작 중요한 '얼마나 급한가'가 묻힙니다. 이제 색은 상태만 뜻합니다:
-    // 평소 금박 → 30초 주황 → 10초 붉은색.
-    const ACCENT = '#dcbb4c';
+    // 평소 남보라 → 30초 주황 → 10초 붉은색.
+    const ACCENT = '#4F46E5';
 
     // 빠른 선택 칩 (라벨, 초)
     const PRESETS = [
@@ -1579,12 +1432,12 @@
       if (!pipDrawing) return;
       const W = el.canvas.width, H = el.canvas.height;
 
-      ctx.fillStyle = '#1c1813';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, W, H);
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#dcbb4c';
-      ctx.font = 'bold 26px "Gulim", "굴림", "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#4F46E5';
+      ctx.font = 'bold 26px Pretendard, "Malgun Gothic", sans-serif';
       ctx.fillText('유혹 타이머', W / 2, 34);
 
       let y = 62;
@@ -1598,36 +1451,36 @@
         // 경고 상태면 행 배경을 깔아 눈에 띄게 합니다.
         if (level === 'danger' || level === 'critical') {
           const blink = Math.floor(Date.now() / 250) % 2 === 0;
-          ctx.fillStyle = blink ? 'rgba(226,84,58,.85)' : 'rgba(226,84,58,.25)';
+          ctx.fillStyle = blink ? 'rgba(225,29,72,.22)' : 'rgba(225,29,72,.08)';
           ctx.fillRect(8, y - 4, W - 16, rowH - 10);
         }
 
         let color;
-        if (!t.running) color = '#6a5c46';
-        else if (level === 'critical' || level === 'danger') color = '#e2543a';
-        else if (level === 'warn') color = '#f0a63c';
+        if (!t.running) color = '#94A3B8';
+        else if (level === 'critical' || level === 'danger') color = '#E11D48';
+        else if (level === 'warn') color = '#F59E0B';
         else color = t.color;
 
         // 이름
         ctx.textAlign = 'left';
-        ctx.fillStyle = t.running ? '#f6edd8' : '#6a5c46';
-        ctx.font = '15px "Gulim", "굴림", "Malgun Gothic", sans-serif';
+        ctx.fillStyle = t.running ? '#0F172A' : '#94A3B8';
+        ctx.font = '15px Pretendard, "Malgun Gothic", sans-serif';
         ctx.fillText(clip(t.name, 10), 18, y + 14);
 
         // 남은 시간
         ctx.textAlign = 'right';
         ctx.fillStyle = color;
-        ctx.font = 'bold 30px "Gulim", "굴림", "Malgun Gothic", sans-serif';
+        ctx.font = 'bold 30px Pretendard, "Malgun Gothic", sans-serif';
         ctx.fillText(t.running || t.paused !== null ? p.m + ':' + p.s : '--:--', W - 18, y + 20);
 
         // 진행바
         const barY = y + 30, barW = W - 36, barH = 7;
-        ctx.fillStyle = '#100d09';
+        ctx.fillStyle = '#F1F5F9';
         roundRect(18, barY, barW, barH, 0);
         ctx.fill();
         if (t.total > 0) {
           const w = Math.max(0, Math.min(1, remain / t.total)) * barW;
-          ctx.fillStyle = t.running ? color : '#443a2c';
+          ctx.fillStyle = t.running ? color : '#CBD5E1';
           roundRect(18, barY, w, barH, 0);
           ctx.fill();
         }
@@ -1768,7 +1621,9 @@
     // 본 문서의 스타일(폰트 링크 + style 태그)을 PIP 창으로 복사합니다.
     function copyStylesTo(doc) {
       document.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
-        doc.head.appendChild(link.cloneNode(true));
+        const copy = link.cloneNode(true);
+        copy.href = link.href;            // PIP 창에서도 같은 주소를 찾도록 절대 주소로
+        doc.head.appendChild(copy);
       });
       document.querySelectorAll('style').forEach(function (style) {
         const copy = doc.createElement('style');
