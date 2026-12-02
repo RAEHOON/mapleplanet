@@ -38,9 +38,9 @@
   side.innerHTML =
     '<a class="side-brand" href="index.html"><b>플래닛 도우미</b><span>넥슨.kr</span></a>' +
     '<nav class="side-nav" aria-label="도구">' + links + '</nav>' +
-    '<div class="side-visits" id="side-visits" hidden>' +
-      '<div><span>오늘</span><b id="visits-today">0</b></div>' +
-      '<div><span>누적</span><b id="visits-total">0</b></div>' +
+    '<div class="side-visits" data-visits hidden>' +
+      '<div><span>오늘</span><b data-visit="today">0</b></div>' +
+      '<div><span>누적</span><b data-visit="total">0</b></div>' +
     '</div>';
 
   document.body.classList.add('app');
@@ -56,9 +56,10 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || typeof d.today !== 'number') return;
-        document.getElementById('visits-today').textContent = d.today.toLocaleString('ko-KR');
-        document.getElementById('visits-total').textContent = d.total.toLocaleString('ko-KR');
-        document.getElementById('side-visits').hidden = false;
+        // 사이드바와 홈 머리 등 [data-visits] 상자를 모두 채웁니다
+        document.querySelectorAll('[data-visit="today"]').forEach(function (b) { b.textContent = d.today.toLocaleString('ko-KR'); });
+        document.querySelectorAll('[data-visit="total"]').forEach(function (b) { b.textContent = d.total.toLocaleString('ko-KR'); });
+        document.querySelectorAll('[data-visits]').forEach(function (b) { b.hidden = false; });
       })
       .catch(function () {});
   }

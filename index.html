@@ -21,6 +21,9 @@
     .hello h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.025em; }
     .hello p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--text-muted); }
     .hello .addr { color: var(--accent-text); font-weight: 700; }
+    .hello .visits { margin-top: 4px; font-size: 13px; }
+    .hello .visits b { color: var(--text); }
+    @media (min-width: 861px) { .hello .visits { display: none; } }   /* 넓은 화면은 사이드바에 보입니다 */
 
     .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .tool {
@@ -73,6 +76,7 @@
     <header class="hello">
       <h1>플래닛 도우미</h1>
       <p>설치 없이 브라우저에서 바로 쓰는 도구들 · 주소창에 한글로 <b class="addr">넥슨.kr</b> 만 치면 열립니다</p>
+      <p class="visits" data-visits hidden>오늘 <b data-visit="today">0</b> · 누적 <b data-visit="total">0</b></p>
     </header>
 
     <main class="tools">

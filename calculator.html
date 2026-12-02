@@ -367,6 +367,17 @@
       line-height: 1.9;
     }
 
+    /* 결과 행 접기 — 사이드바가 폭을 먹으므로 노트북 폭에서도 접습니다 */
+    @media (max-width: 1100px) {
+      .r.rank { grid-template-columns: 76px 1fr; }
+      .r.rank .num { grid-column: 2; text-align: left; }
+      .r.cube { grid-template-columns: 1fr; }
+      .r.cube .num { text-align: left; }
+      .r.cmp  { grid-template-columns: 1fr 1fr; }
+      .r.cmp .num { text-align: left; }
+      .r.cmp.hdr { display: none; }
+    }
+
     /* ============================================================
        좁은 화면 — 표를 아이템 한 개당 카드 하나로 접습니다.
        ============================================================ */
@@ -402,12 +413,6 @@
       }
       tbody td.del-cell::before { content: none; }
 
-      .r.rank { grid-template-columns: 76px 1fr; }
-      .r.rank .num { grid-column: 2; text-align: left; }
-      .r.cube { grid-template-columns: 1fr; }
-      .r.cube .num { text-align: left; }
-      .r.cmp  { grid-template-columns: 1fr 1fr; }
-      .r.cmp .num { text-align: left; }
       .r.sell5 { grid-template-columns: 1fr 1fr; }
       .r.sell5 > .lbl { grid-column: 1 / -1; }
       .r.sell5 .num { text-align: left; }
