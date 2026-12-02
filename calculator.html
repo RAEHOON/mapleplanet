@@ -283,6 +283,7 @@
     /* 요약 줄 — 라벨은 줄바꿈 없이 내용만큼만, 내용도 표처럼 왼쪽에 붙입니다 */
     #sellOut .r.kv { grid-template-columns: auto 1fr; }
     #sellOut .r.kv .num { text-align: left; }
+    #sellOut .r.kv.give { grid-template-columns: 110px 1fr; }
 
     /* 택배 묶음 / 직거래 묶음 머리띠 — 표 위에 색 괘선으로 영역을 나눕니다 */
     .r.sellgrp {
@@ -1358,7 +1359,8 @@
 
       if (custom > 0) {
         $('sellNote').textContent =
-          '직거래로 팔면 햄구이 ' + fmt(Math.round(price * custom * (1 - FEE_FM) / 1e6)) + '개';
+          '직거래로 팔면 햄구이 ' + fmt(Math.round(price * custom * (1 - FEE_FM) / 1e6)) + '개' +
+          ' · 정확히 ' + sellAmt(custom) + '을 주려면 ' + fmt(tradeGive(custom)) + '메소 건네기';
       }
 
       /* ---- 한 표로: 택배와 직거래를 나란히 ---- */
@@ -1392,11 +1394,34 @@
         { text: '직거래 ' + fmt(price * (1 - FEE_FM), 1) + '개  ·  택배 최대 ' +
                 fmt(price / (1 + FEE_PARCEL), 1) + '개 + 택배비 1만' }
       ]));
-      s.appendChild(row('dim kv', [
-        { cls: 'lbl', text: '참고' },
-        { text: '상대에게 정확한 양을 주기로 했다면 그 양 ÷ 0.94 를 건네세요 (1억을 주려면 약 1억 638만)' }
-      ]));
       out.appendChild(s);
+
+      /* ---- 직거래로 정확한 양을 줄 때 — 교환창에 넣을 금액 ----
+         상대가 6%를 떼이고도 약속한 양을 받도록, 떼인 뒤 금액이
+         약속한 양 이상이 되는 가장 작은 금액을 찾습니다. */
+      const t = section('직거래로 정확히 주려면',
+        '상대가 6% 떼이고도 약속한 양을 받게 · 교환창에 넣는 금액');
+      t.appendChild(row('kv give dim hdr', [
+        { cls: 'lbl', text: '상대가 받을 양' },
+        { text: '교환창에 넣을 금액' }
+      ]));
+      amounts.forEach(function (x) {
+        const give = tradeGive(x);
+        t.appendChild(row('kv give' + (x === custom ? ' best' : ''), [
+          { cls: 'lbl', html: (x === custom ? '<span class="seal">입력</span>' : '') + sellAmt(x) },
+          { html: fmt(give) + '메소 <span class="sub">' + mesoShort(give) +
+                  ' · 수수료 ' + fmt(give - x) + ' · 받는 햄구이 ' + ham(price * x / 1e6) + '</span>' }
+        ]));
+      });
+      out.appendChild(t);
+    }
+
+    // 상대가 6%를 떼인 뒤 x 이상 받게 되는 가장 작은 건넬 금액.
+    // 수수료 끝수를 올림으로 잡아 상대가 1메소라도 모자라지 않게 합니다.
+    function tradeGive(x) {
+      let y = Math.ceil(x / (1 - FEE_FM));
+      while (y - Math.ceil(y * FEE_FM) < x) y++;
+      return y;
     }
 
     /* ==========================================================
