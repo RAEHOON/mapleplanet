@@ -270,8 +270,9 @@
     /* 가운데 칸이 남는 폭을 먹어 직거래 묶음은 오른쪽 끝에 붙고,
        글씨는 전부 각 칸의 왼쪽에서 시작합니다. */
     .r.sell5 {
-      grid-template-columns: 96px 150px minmax(200px, 1fr) 150px 200px;
+      grid-template-columns: 136px repeat(4, minmax(0, 1fr));
     }
+    .r.sell5 .sub { display: block; }
 
     #sellOut .section { margin-top: 8px; }
     #sellOut .r { padding: 5px 8px; font-size: 15px; }
@@ -283,11 +284,10 @@
     /* 요약 줄 — 라벨은 줄바꿈 없이 내용만큼만, 내용도 표처럼 왼쪽에 붙입니다 */
     #sellOut .r.kv { grid-template-columns: auto 1fr; }
     #sellOut .r.kv .num { text-align: left; }
-    #sellOut .r.kv.give { grid-template-columns: 110px 1fr; }
 
     /* 택배 묶음 / 직거래 묶음 머리띠 — 표 위에 색 괘선으로 영역을 나눕니다 */
     .r.sellgrp {
-      grid-template-columns: 96px minmax(364px, 1fr) 364px;
+      grid-template-columns: 136px minmax(0, 1fr) minmax(0, 1fr);
       border-bottom: none;
       padding-bottom: 0;
     }
@@ -391,7 +391,7 @@
     #out .section { margin-top: 26px; }
     #out .section:first-child { margin-top: 18px; }
 
-    #out h3 {
+    #out h3, #sellOut h3 {
       display: flex;
       align-items: baseline;
       gap: 10px;
@@ -403,8 +403,8 @@
       font-weight: 800;
       letter-spacing: .06em;
     }
-    #out h3 .no { color: var(--seal); letter-spacing: .1em; }
-    #out h3 .sub {
+    #out h3 .no, #sellOut h3 .no { color: var(--seal); letter-spacing: .1em; }
+    #out h3 .sub, #sellOut h3 .sub {
       font-weight: 400;
       font-size: 12px;
       color: var(--ink-soft);
@@ -574,6 +574,7 @@
       .r.cmp .num { text-align: left; }
       /* 판매 표는 머리글까지 같은 모양으로 접혀 짝이 맞습니다 */
       .r.sell5 { grid-template-columns: 1fr 1fr; }
+      .r.sell5 > .lbl { grid-column: 1 / -1; }
       .r.sell5 .num { text-align: left; }
       .r.sellgrp { display: none; }
       .r.sell5 > :nth-child(4) { border-left: none; padding-left: 0; }
@@ -1302,6 +1303,10 @@
       return v >= 1e4 ? s + ' (' + loose(v / 1e4) + '만)' : s;
     }
 
+    function hamShort(v) {
+      return v >= 1e4 ? loose(v / 1e4) + '만개' : fmt(Math.round(v)) + '개';
+    }
+
     function sellAmt(v) {
       if (v >= 1e8) return loose(v / 1e8) + '억';
       return loose(v / 1e4) + '만';
@@ -1359,64 +1364,80 @@
 
       if (custom > 0) {
         $('sellNote').textContent =
-          '직거래로 팔면 햄구이 ' + fmt(Math.round(price * custom * (1 - FEE_FM) / 1e6)) + '개' +
-          ' · 정확히 ' + sellAmt(custom) + '을 주려면 ' + fmt(tradeGive(custom)) + '메소 건네기';
+          sellAmt(custom) + ' 팔면 햄구이 ' + ham(price * custom / 1e6) +
+          ' · 판매자 부담이면 교환창에 ' + fmt(tradeGive(custom)) + '메소';
       }
 
-      /* ---- 한 표로: 택배와 직거래를 나란히 ---- */
-      const s = section('팔면 얼마 받나',
-        '택배: 수수료 8%+택배비 1만은 내 부담, 상대는 보낸 만큼 받음 · 직거래: 6%는 받는 쪽이 떼이고 받은 만큼 쳐줌');
-      s.appendChild(row('sellgrp', [
-        { cls: 'lbl', html: '' },
-        { cls: 'grp parcelc', text: '택배로 팔면' },
-        { cls: 'grp marketc', text: '직거래로 팔면' }
-      ]));
-      s.appendChild(row('sell5 dim hdr', [
-        { cls: 'lbl', text: '판매량' },
-        { text: '내 수수료' },
-        { text: '받는 햄구이' },
-        { text: '상대 수령' },
-        { text: '받는 햄구이' }
-      ]));
-      amounts.forEach(function (x) {
-        const fee = x * FEE_PARCEL + PARCEL_BASE;
-        const recv = x * (1 - FEE_FM);
-        s.appendChild(row('sell5' + (x === custom ? ' best' : ''), [
-          { cls: 'lbl', html: (x === custom ? '<span class="seal">입력</span>' : '') + sellAmt(x) },
-          { text: '− ' + mesoShort(fee) },
-          { text: ham(price * x / 1e6) },
-          { text: mesoShort(recv) },
-          { text: ham(price * recv / 1e6) }
-        ]));
-      });
-      s.appendChild(row('kv best', [
-        { cls: 'lbl', html: '<span class="seal">유리</span>실질 100만당' },
-        { text: '직거래 ' + fmt(price * (1 - FEE_FM), 1) + '개  ·  택배 최대 ' +
-                fmt(price / (1 + FEE_PARCEL), 1) + '개 + 택배비 1만' }
-      ]));
-      out.appendChild(s);
+      /* ---- 수수료를 누가 내나에 따라 두 표 — 각각 택배·교환을 나란히 ----
+         햄구이는 약속한 판매량 기준이라 두 표에서 같습니다.
+         달라지는 건 내가 창에 넣을 금액과 상대가 실제 받는 금액입니다. */
+      const NOTE_PARCEL = '택배 ' + (FEE_PARCEL * 100) + '% + 택배비 1만';
+      const NOTE_TRADE  = '교환 ' + (FEE_FM * 100) + '%';
 
-      /* ---- 직거래로 정확한 양을 줄 때 — 교환창에 넣을 금액 ----
-         상대가 6%를 떼이고도 약속한 양을 받도록, 떼인 뒤 금액이
-         약속한 양 이상이 되는 가장 작은 금액을 찾습니다. */
-      const t = section('직거래로 정확히 주려면',
-        '상대가 6% 떼이고도 약속한 양을 받게 · 교환창에 넣는 금액');
-      t.appendChild(row('kv give dim hdr', [
-        { cls: 'lbl', text: '상대가 받을 양' },
-        { text: '교환창에 넣을 금액' }
-      ]));
-      amounts.forEach(function (x) {
-        const give = tradeGive(x);
-        t.appendChild(row('kv give' + (x === custom ? ' best' : ''), [
-          { cls: 'lbl', html: (x === custom ? '<span class="seal">입력</span>' : '') + sellAmt(x) },
-          { html: fmt(give) + '메소 <span class="sub">' + mesoShort(give) +
-                  ' · 수수료 ' + fmt(give - x) + ' · 받는 햄구이 ' + ham(price * x / 1e6) + '</span>' }
+      function sellTable(title, sub, cells) {
+        const s = section(title, sub);
+        s.appendChild(row('sellgrp', [
+          { cls: 'lbl', html: '' },
+          { cls: 'grp parcelc', text: '택배' },
+          { cls: 'grp marketc', text: '교환' }
         ]));
-      });
-      out.appendChild(t);
+        s.appendChild(row('sell5 dim hdr', [
+          { cls: 'lbl', text: '판매량' },
+          { text: '택배창에 넣을 금액' },
+          { text: '상대 수령' },
+          { text: '교환창에 넣을 금액' },
+          { text: '상대 수령' }
+        ]));
+        amounts.forEach(function (x) {
+          const c = cells(x);
+          s.appendChild(row('sell5' + (x === custom ? ' best' : ''), [
+            { cls: 'lbl', html: (x === custom ? '<span class="seal">입력</span>' : '') + sellAmt(x) +
+                               '<span class="sub">햄구이 ' + hamShort(price * x / 1e6) + '</span>' },
+            { html: fmt(c.pGive) + '<span class="sub">' + c.pNote + '</span>' },
+            { text: fmt(c.pRecv) },
+            { html: fmt(c.tGive) + '<span class="sub">' + c.tNote + '</span>' },
+            { text: fmt(c.tRecv) }
+          ]));
+        });
+        out.appendChild(s);
+      }
+
+      // 판매자 부담 — 상대는 판매량 그대로 받고, 수수료는 내가 더 씁니다.
+      sellTable('수수료 판매자 부담', '상대가 판매량 그대로 받음 · ' + NOTE_PARCEL + ', ' + NOTE_TRADE + ' 모두 내가 냄',
+        function (x) {
+          const pFee = parcelFee(x);
+          const tGive = tradeGive(x);
+          return {
+            pGive: x,     pNote: '수수료 ' + fmt(pFee) + ' 따로 냄',  pRecv: x,
+            tGive: tGive, tNote: '수수료 ' + fmt(tGive - x) + ' 얹어 줌', tRecv: x
+          };
+        });
+
+      // 구매자 부담 — 나는 판매량만큼만 쓰고, 수수료만큼 상대가 덜 받습니다.
+      sellTable('수수료 구매자 부담', '나는 판매량만큼만 씀 · 수수료만큼 상대가 덜 받음',
+        function (x) {
+          const pGive = parcelGiveWithin(x);
+          const tFee = Math.ceil(x * FEE_FM);
+          return {
+            pGive: pGive, pNote: '수수료 ' + fmt(x - pGive) + ' 포함 총 ' + sellAmt(x), pRecv: pGive,
+            tGive: x,     tNote: '상대가 ' + fmt(tFee) + ' 떼임',          tRecv: x - tFee
+          };
+        });
     }
 
-    // 상대가 6%를 떼인 뒤 x 이상 받게 되는 가장 작은 건넬 금액.
+    // 택배 1건 수수료 — 보내는 쪽 부담. 끝수는 올림으로 잡습니다.
+    function parcelFee(x) {
+      return Math.ceil(x * FEE_PARCEL) + PARCEL_BASE;
+    }
+
+    // 수수료까지 합쳐 x 를 넘지 않게 보낼 수 있는 가장 큰 택배 금액.
+    function parcelGiveWithin(x) {
+      let y = Math.floor((x - PARCEL_BASE) / (1 + FEE_PARCEL));
+      while (y > 0 && y + parcelFee(y) > x) y--;
+      return Math.max(0, y);
+    }
+
+    // 상대가 교환 수수료를 떼인 뒤 x 이상 받게 되는 가장 작은 건넬 금액.
     // 수수료 끝수를 올림으로 잡아 상대가 1메소라도 모자라지 않게 합니다.
     function tradeGive(x) {
       let y = Math.ceil(x / (1 - FEE_FM));
