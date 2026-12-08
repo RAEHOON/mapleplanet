@@ -389,9 +389,110 @@
     }
 
     /* ============================================================
+       탭 · 선택 단추 · 여러 줄 입력
+       ============================================================ */
+    .tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--surface-2); border-radius: 8px; }
+    .tab {
+      min-height: 36px;
+      padding: 6px 16px;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+    .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .seg2 { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: 8px; margin-top: 10px; }
+    .seg2 button {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .seg2 button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(15,23,42,.1); }
+    .seg2 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .seg-hint { display: block; margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+
+    textarea.names {
+      width: 100%;
+      min-height: 64px;
+      margin-top: 6px;
+      padding: 8px 10px;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--input-bg);
+      border: 1px solid var(--line-c);
+      border-radius: 6px;
+      resize: vertical;
+    }
+    textarea.names:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .card.dist .lbl-top { display: block; margin-top: 12px; font-size: 13px; color: var(--text-muted); }
+    input[readonly] { background: var(--surface-2); color: var(--text-muted); }
+
+    /* 분배 패널티 줄 — 누구 | 퍼센트/금액 | 값 | 단위 | 지우기 */
+    .prow { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) auto 40px; gap: 6px; align-items: center; margin-top: 8px; }
+    .prow select, .grow select {
+      min-height: 40px;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-width: 0;
+    }
+    .empty-line { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
+
+    /* 정산 기록 */
+    .hist-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+    .hist-save input[type="text"] { text-align: left; font-size: 15px; }
+    .hist { list-style: none; margin: 12px 0 0; padding: 0; }
+    .hist li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+      align-items: center;
+      padding: 10px 4px;
+      border-top: 1px solid var(--line-soft-c);
+    }
+    .hist .t { font-size: 14px; font-weight: 700; }
+    .hist .m { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); font-weight: 400; }
+    .hist .acts { display: flex; gap: 6px; }
+    .hist .acts .btn { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+
+    /* 도박 정산 — 줄마다 이름 | 금액 칸들 | 지우기 */
+    .gcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; margin-bottom: 14px; align-items: start; }
+    .grow { display: grid; gap: 6px; align-items: center; margin-top: 8px; }
+    .grow.g2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; }
+    .grow.g3 { grid-template-columns: minmax(0, 1.2fr) 64px auto minmax(0, 1fr) 40px; }
+    .grow.g4 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 40px; }
+    .grow input.name { text-align: left; }
+    .add-line { margin-top: 10px; }
+    .add-line .btn { min-height: 34px; padding: 4px 12px; font-size: 12px; }
+    .amt-hint { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+
+    /* ============================================================
        좁은 화면
        ============================================================ */
     @media (max-width: 640px) {
+      .prow { grid-template-columns: minmax(0, 1fr) auto 40px; }
+      .prow .pval { grid-column: 1; }
+      .grow.g3 { grid-template-columns: minmax(0, 1fr) 56px auto 40px; }
+      .grow.g3 .gprice { grid-column: 1 / 4; }
       .r.kv { grid-template-columns: 1fr; }
       .r.kv .num { text-align: left; }
       .r.cmp { grid-template-columns: 1fr 1fr; gap: 2px 10px; }
@@ -417,6 +518,12 @@
       <p>사냥 아이템 판매금을 수수료까지 빼고 전원 똑같이 나눕니다</p>
     </header>
 
+    <div class="tabs" role="tablist">
+      <button class="tab on" type="button" role="tab" data-tab="boss" aria-selected="true">보스 정산</button>
+      <button class="tab" type="button" role="tab" data-tab="gamble" aria-selected="false">도박 정산</button>
+    </div>
+
+    <section id="view-boss">
     <!-- ========================================================
          입력
          ======================================================== -->
@@ -435,6 +542,8 @@
           <input type="text" id="unit" inputmode="numeric">
           <span class="unit">만메소</span>
         </div>
+        <label class="lbl-top" for="names">받는 사람 이름 (선택 · 쉼표나 줄바꿈으로)</label>
+        <textarea class="names" id="names" spellcheck="false" placeholder="나를 빼고 적어요 · 적으면 인원이 맞춰지고 결과에 이름이 붙어요"></textarea>
       </div>
 
       <div class="card" style="--accent-c: var(--parcel);">
@@ -468,6 +577,11 @@
           </span>
         </h2>
         <p class="fee">판매가는 억 · 만 · 메소 칸에 나눠서 · 가위로 짤라서 판 템은 ✂</p>
+        <div class="seg2" id="basis" role="group" aria-label="판매가 기준">
+          <button type="button" class="on" data-basis="sale">경매장에 올린 가격</button>
+          <button type="button" data-basis="net">이미 받은 금액</button>
+        </div>
+        <span class="seg-hint" id="basisHint">경매장 수수료를 자동으로 뺍니다</span>
         <div id="items"></div>
         <div class="field-3">
           <label for="scMan">가위값 (1개당)</label>
@@ -475,9 +589,26 @@
           <span class="u">만</span>
           <input type="text" id="scMeso" inputmode="numeric" placeholder="메소" aria-label="가위값 메소 단위">
         </div>
+        <div class="field-3">
+          <label for="exMan">추가 재료비 (혼줌 등)</label>
+          <input type="text" id="exMan" inputmode="numeric" aria-label="추가 재료비 만 단위">
+          <span class="u">만</span>
+          <input type="text" id="exMeso" inputmode="numeric" placeholder="메소" aria-label="추가 재료비 메소 단위">
+        </div>
         <p class="note" id="netNote"></p>
       </div>
 
+    </div>
+
+    <!-- 분배 패널티 — 덜 받을 사람 -->
+    <div class="panel">
+      <h2>분배 패널티
+        <span class="h2-tools">
+          <button class="btn" id="addPen" type="button">＋ 패널티 추가</button>
+        </span>
+      </h2>
+      <p class="seg-hint">덜 받을 사람과 퍼센트(1인 몫 기준)나 금액을 넣어요. 덜 받은 만큼은 패널티 없는 사람들이 똑같이 나눠 가져요.</p>
+      <div id="pens"></div>
     </div>
 
     <!-- ========================================================
@@ -493,6 +624,69 @@
       </h2>
       <div id="out" class="res"></div>
     </div>
+
+    <!-- 정산 기록 -->
+    <div class="panel">
+      <h2>정산 기록
+        <span class="h2-tools">
+          <button class="btn" id="backup" type="button">파일로 백업</button>
+          <button class="btn" id="restoreBtn" type="button">파일 불러오기</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </span>
+      </h2>
+      <div class="hist-save">
+        <input type="text" id="recTitle" maxlength="40" placeholder="보스·파티 이름 (예: 카혼 1트)" aria-label="기록 이름">
+        <button class="btn primary" id="saveRec" type="button">이 기기에 저장</button>
+      </div>
+      <ul class="hist" id="hist"></ul>
+    </div>
+    </section>
+
+    <!-- ========================================================
+         도박 정산 — 돈을 모아 장비를 사서 강화하고 판 돈을 나눕니다
+         ======================================================== -->
+    <section id="view-gamble" hidden>
+      <div class="gcards">
+        <div class="card" style="--accent-c: var(--accent);">
+          <h2>참여자 · 낸 돈</h2>
+          <p class="fee">금액은 메소로 · 1억 2000만, 3500만처럼 써도 돼요</p>
+          <div id="gPeople"></div>
+          <div class="add-line"><button class="btn" type="button" data-add="gPeople">＋ 참여자</button></div>
+        </div>
+        <div class="card" style="--accent-c: var(--parcel);">
+          <h2>장비 구매</h2>
+          <p class="fee">모은 돈으로 산 장비</p>
+          <div id="gBuys"></div>
+          <div class="add-line"><button class="btn" type="button" data-add="gBuys">＋ 구매</button></div>
+        </div>
+        <div class="card" style="--accent-c: var(--auction);">
+          <h2>재료비 (주문서 · 큐브 등)</h2>
+          <p class="fee">개수 × 개당 가격</p>
+          <div id="gMats"></div>
+          <div class="add-line"><button class="btn" type="button" data-add="gMats">＋ 재료</button></div>
+        </div>
+        <div class="card" style="--accent-c: var(--market);">
+          <h2>판매 금액</h2>
+          <p class="fee">경매장은 올린 가격 · 수수료를 자동으로 빼요 / 직거래는 받은 그대로</p>
+          <div id="gSells"></div>
+          <div class="add-line"><button class="btn" type="button" data-add="gSells">＋ 판매</button></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>정산 결과
+          <span class="h2-tools">
+            <button class="btn" id="gCopy" type="button">결과 복사</button>
+            <button class="btn" id="gReset" type="button">새 정산</button>
+          </span>
+        </h2>
+        <div class="seg2" id="gMode" role="group" aria-label="나누는 방법">
+          <button type="button" class="on" data-mode="ratio">낸 돈 비율로</button>
+          <button type="button" data-mode="equal">손익 똑같이</button>
+        </div>
+        <div id="gOut" class="res"></div>
+      </div>
+    </section>
 
     <footer>
       입력값은 이 브라우저에 저장됩니다 · 넥슨코리아와 무관한 비공식 팬 페이지입니다
@@ -520,8 +714,12 @@
       tradeFee: '6',
       scMan:    '',
       scMeso:   '',
+      exMan:    '',
+      exMeso:   '',
       items:    []
     };
+
+    let basis = 'sale';   // 'sale' 경매장에 올린 가격 · 'net' 이미 받은 금액
 
     /* ==========================================================
        숫자 도우미
@@ -573,7 +771,7 @@
     }
 
     const NUM_IDS = ['people', 'unit', 'aucFee', 'courFee', 'courBase', 'tradeFee',
-                     'scMan', 'scMeso'];
+                     'scMan', 'scMeso', 'exMan', 'exMeso'];
 
     // 억/만/메소 세 값(숫자)을 메소로 합칩니다.
     function toMeso(eok, man, meso) {
@@ -674,7 +872,7 @@
         const rd = function (key) { return Number((o[key] || '0').replace(/[,\s]/g, '')) || 0; };
         const price = toMeso(rd('pEok'), rd('pMan'), rd('pMeso'));
         if (price > 0) {
-          const net = price - Math.floor(price * aucFee);
+          const net = basis === 'net' ? price : price - Math.floor(price * aucFee);
           out.push({
             name: (o.name || '').trim() || '(이름 없음)',
             price: price,
@@ -686,6 +884,149 @@
 
       lastNetSum = out.reduce(function (s, it) { return s + it.net; }, 0);
       return out;
+    }
+
+    /* ==========================================================
+       받는 사람 이름 · 분배 패널티
+       ========================================================== */
+    function readNames() {
+      return $('names').value.split(/[,\n]/)
+        .map(function (x) { return x.trim(); })
+        .filter(function (x) { return x !== ''; })
+        .slice(0, 40);
+    }
+
+    // 이름을 적으면 인원은 이름 수 + 나(분배자)로 맞춥니다.
+    function syncPeople() {
+      const n = readNames().length;
+      const ppl = $('people');
+      ppl.readOnly = n > 0;
+      if (n > 0 && ppl.value !== String(n + 1)) ppl.value = String(n + 1);
+    }
+
+    function personName(names, i) { return names[i] || ('받는 사람 ' + (i + 1)); }
+
+    function addPen(d) {
+      d = d || {};
+      const row = document.createElement('div');
+      row.className = 'prow';
+      const who = document.createElement('select');
+      who.className = 'who';
+      who.setAttribute('aria-label', '덜 받을 사람');
+      who.dataset.want = d.who !== undefined ? String(d.who) : '0';
+      const mode = document.createElement('select');
+      mode.className = 'mode';
+      mode.setAttribute('aria-label', '퍼센트 또는 금액');
+      mode.innerHTML = '<option value="pct">%</option><option value="amt">만메소</option>';
+      mode.value = d.mode === 'amt' ? 'amt' : 'pct';
+      const val = document.createElement('input');
+      val.type = 'text';
+      val.className = 'pval';
+      val.inputMode = 'decimal';
+      val.setAttribute('aria-label', '덜 받는 양');
+      val.value = d.val !== undefined ? d.val : '';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.title = '이 패널티 삭제';
+      del.textContent = '✕';
+      del.addEventListener('click', function () { row.remove(); onAny(); });
+      [who, mode].forEach(function (x) { x.addEventListener('change', function () { who.dataset.want = who.value; onAny(); }); });
+      val.addEventListener('input', onAny);
+      row.append(who, mode, val, del);
+      $('pens').appendChild(row);
+      fillPenWho();
+    }
+
+    // 사람 목록이 바뀌면 패널티 줄의 선택지를 다시 채웁니다 (고른 사람은 유지).
+    function fillPenWho() {
+      const names = readNames();
+      const R0 = Math.max(0, Math.round(Number($('people').value) || 0) - 1);
+      $('pens').querySelectorAll('select.who').forEach(function (sel) {
+        const want = sel.dataset.want || '0';
+        let html = '';
+        for (let i = 0; i < R0; i++) html += '<option value="' + i + '">' + escapeHtml(personName(names, i)) + '</option>';
+        if (sel.innerHTML !== html) sel.innerHTML = html;
+        if (Number(want) < R0) sel.value = want;
+      });
+      const box = $('pens');
+      let empty = box.querySelector('.empty-line');
+      const hasRows = !!box.querySelector('.prow');
+      if (!hasRows && !empty) {
+        empty = document.createElement('p');
+        empty.className = 'empty-line';
+        empty.textContent = '패널티가 없으면 전원이 똑같이 받아요.';
+        box.appendChild(empty);
+      } else if (hasRows && empty) empty.remove();
+    }
+
+    function readPens(R0) {
+      const seen = {};
+      const out = [];
+      $('pens').querySelectorAll('.prow').forEach(function (row) {
+        const i = Number(row.querySelector('.who').value);
+        const v = Number(row.querySelector('.pval').value.replace(/[,\s]/g, ''));
+        if (!(i >= 0 && i < R0) || !(v > 0) || seen[i]) return;
+        seen[i] = true;
+        out.push({ i: i, mode: row.querySelector('.mode').value, val: v });
+      });
+      return out;
+    }
+
+    function escapeHtml(x) {
+      return String(x).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    // 상대가 n 을 받으려면 교환창에 넣을 가장 작은 금액 (수수료는 받는 쪽이 냄, 올림)
+    function tradeGiveFor(n, fee) {
+      if (n <= 0) return 0;
+      let y = Math.ceil(n / (1 - fee));
+      while (y > 1 && (y - 1) - Math.ceil((y - 1) * fee) >= n) y--;
+      while (y - Math.ceil(y * fee) < n) y++;
+      return y;
+    }
+
+    /* 사람별 금액 — base 는 패널티 없을 때 1명이 받는 금액.
+       패널티로 덜 받은 합을 패널티 없는 사람(나 포함) 수로 나눠 얹고,
+       내 몫이 남보다 적어지지 않도록 얹는 금액을 한 단위씩 줄여 맞춥니다. */
+    function planPeople(r, base, kind, names, pens) {
+      const pen = {};
+      pens.forEach(function (p) {
+        const d = p.mode === 'pct'
+          ? Math.floor(base * Math.min(100, p.val) / 100 / r.unit) * r.unit
+          : Math.min(base, Math.round(p.val * MAN));
+        pen[p.i] = { d: d, text: p.mode === 'pct' ? '−' + loose(p.val) + '%' : '−' + loose(p.val) + '만' };
+      });
+      let D = 0;
+      Object.keys(pen).forEach(function (k) { D += pen[k].d; });
+      const k = r.N - Object.keys(pen).length;
+      let bonus = D > 0 ? Math.floor(D / k / r.unit) * r.unit : 0;
+
+      let res;
+      for (;;) {
+        const list = [];
+        let out = 0;
+        for (let i = 0; i < r.R; i++) {
+          const pd = pen[i];
+          const recv = pd ? base - pd.d : base + bonus;
+          let give, cost;
+          if (kind === 'parcel') {
+            give = recv;
+            cost = recv > 0 ? recv + Math.ceil(recv * r.courFee) + r.base : 0;
+          } else {
+            give = (!pd && bonus === 0) ? r.trade.y : tradeGiveFor(recv, r.tradeFee);
+            cost = give;
+          }
+          out += cost;
+          list.push({ name: personName(names, i), recv: recv, give: give, cost: cost, pen: pd ? pd.text : '' });
+        }
+        res = { list: list, out: out, keep: r.pot - out, top: base + bonus, bonus: bonus };
+        if (res.keep >= res.top || bonus <= 0) break;
+        bonus -= r.unit;
+      }
+      return res;
     }
 
     /* ==========================================================
@@ -708,6 +1049,8 @@
       });
 
       if (bad) return { error: '숫자가 아닌 값이 들어간 칸이 있습니다.' };
+      const names = readNames();
+      if (names.length) v.people = names.length + 1;
 
       const aucFee = Math.min(0.5, Math.max(0, v.aucFee / 100));
       const items = readItems(aucFee);
@@ -738,11 +1081,12 @@
       r.cutCount = items.filter(function (it) { return it.cut; }).length;
       r.scPrice  = Math.max(0, toMeso(0, v.scMan, v.scMeso));
       r.scissors = r.cutCount * r.scPrice;
-      r.pot      = r.netSum - r.scissors;      // 실제로 나눌 금액
+      r.extra    = Math.max(0, toMeso(0, v.exMan, v.exMeso));   // 추가 재료비 — 분배자가 먼저 회수
+      r.pot      = r.netSum - r.scissors - r.extra;      // 실제로 나눌 금액
 
       if (r.cutCount > 0 && !(r.scPrice > 0)) return { need: ['가위값 (1개당)'] };
       if (r.pot <= 0) {
-        return { error: '가위값이 실수령 합계보다 큽니다. 가위값이나 ✂ 표시를 확인해 주세요.' };
+        return { error: '가위값·재료비가 실수령 합계보다 큽니다. 가위값·재료비나 ✂ 표시를 확인해 주세요.' };
       }
 
       if (r.R === 0) return r;
@@ -782,6 +1126,14 @@
 
       if (!r.parcel && !r.trade) {
         return { error: '나눌 금액이 너무 적습니다. 인원을 줄이거나 절사 단위를 낮춰 보세요.' };
+      }
+
+      // 이름이나 패널티가 있으면 사람별 금액을 따로 냅니다.
+      r.names = names;
+      r.pens  = readPens(r.R);
+      if (names.length || r.pens.length) {
+        r.pp = r.parcel ? planPeople(r, r.parcel.x, 'parcel', names, r.pens) : null;
+        r.tp = r.trade  ? planPeople(r, r.trade.net, 'trade', names, r.pens) : null;
       }
       return r;
     }
@@ -834,6 +1186,8 @@
       const out = $('out');
       out.innerHTML = '';
       sectionNo = 0;
+      syncPeople();
+      fillPenWho();
 
       const r = compute();
 
@@ -874,7 +1228,7 @@
         return;
       }
 
-      const potLbl = r.scissors > 0 ? '나눌 금액' : '실수령 합계';
+      const potLbl = (r.scissors > 0 || r.extra > 0) ? '나눌 금액' : '실수령 합계';
 
       /* ---- 분배 — 택배·직거래를 나란히: 줄 돈 · 상대가 받는 돈 · 내 몫 ----
          가장 먼저 봐야 하는 숫자라 판매 정산보다 위에 둡니다. */
@@ -887,7 +1241,17 @@
         ]));
         out.appendChild(s);
       } else {
-        const p = r.parcel, t = r.trade;
+        const pen = r.pens.length > 0;
+        // 패널티가 있으면 위 표는 '패널티 없는 사람' 기준으로, 합계는 사람별 합으로 보여 줍니다.
+        const p = r.parcel && pen ? {
+          x: r.pp.top, fee: Math.ceil(r.pp.top * r.courFee),
+          perCost: r.pp.top + Math.ceil(r.pp.top * r.courFee) + r.base,
+          leftover: r.pp.keep - r.pp.top, out: r.pp.out
+        } : r.parcel;
+        const t = r.trade && pen ? (function () {
+          const y = tradeGiveFor(r.tp.top, r.tradeFee);
+          return { y: y, tfee: y - r.tp.top, net: r.tp.top, leftover: r.tp.keep - r.tp.top, out: r.tp.out };
+        })() : r.trade;
         const tradeWins  = !!t && (!p || t.net > p.x);
         const parcelWins = !!p && !tradeWins;
 
@@ -904,7 +1268,7 @@
 
         // ① 내가 실제로 넣는 금액 — 택배창·교환창에 그대로 입력하는 숫자
         s.appendChild(row('cmp hero', [
-          { cls: 'lbl', html: '1명에게 줄 금액<span class="sub">택배창 · 교환창에 넣는 숫자</span>' },
+          { cls: 'lbl', html: (pen ? '패널티 없는 1명에게' : '1명에게 줄 금액') + '<span class="sub">택배창 · 교환창에 넣는 숫자</span>' },
           { html: p ? big(p.x) : NA },
           { html: t ? big(t.y) : NA }
         ]));
@@ -935,17 +1299,17 @@
         // ⑤ 내 지갑에서 나가는 돈 합계
         s.appendChild(row('cmp dim', [
           { cls: 'lbl', text: '나가는 돈 합계' },
-          { html: p ? r.R + '건 × ' + fmt(p.perCost) + ' = ' + fmt(p.perCost * r.R) +
+          { html: p ? (pen ? '사람별 합 ' + fmt(p.out) : r.R + '건 × ' + fmt(p.perCost) + ' = ' + fmt(p.perCost * r.R)) +
                       '<span class="sub">보낼 금액 + 수수료 + 택배비</span>' : NA },
-          { html: t ? r.R + '명 × ' + fmt(t.y) + ' = ' + fmt(t.y * r.R) +
+          { html: t ? (pen ? '사람별 합 ' + fmt(t.out) : r.R + '명 × ' + fmt(t.y) + ' = ' + fmt(t.y * r.R)) +
                       '<span class="sub">건넨 금액만</span>' : NA }
         ]));
 
         // ⑥ 검산 — 내 몫 + 나가는 돈 = 나눌 금액
         s.appendChild(row('cmp dim', [
           { cls: 'lbl', text: '검산 (내 몫 + 나가는 돈)' },
-          { html: p ? fmt(p.x + p.leftover + p.perCost * r.R) + ' = ' + potLbl + ' ✓' : NA },
-          { html: t ? fmt(t.net + t.leftover + t.y * r.R) + ' = ' + potLbl + ' ✓' : NA }
+          { html: p ? fmt(p.x + p.leftover + (pen ? p.out : p.perCost * r.R)) + ' = ' + potLbl + ' ✓' : NA },
+          { html: t ? fmt(t.net + t.leftover + (pen ? t.out : t.y * r.R)) + ' = ' + potLbl + ' ✓' : NA }
         ]));
 
         if (p && t) {
@@ -961,18 +1325,51 @@
           ]));
         }
         out.appendChild(s);
+
+        /* ---- 사람별 — 이름이나 패널티가 있을 때 ---- */
+        if (r.pp || r.tp) {
+          s = section('사람별', pen ? '덜 받은 만큼은 패널티 없는 사람(나 포함)이 똑같이 나눠 가짐 · 넣을 금액 / 받는 금액'
+                                    : '넣을 금액 / 받는 금액');
+          s.appendChild(row('cmp hdr', [
+            { cls: 'lbl', text: '' },
+            { cls: 'grp parcelc', text: '택배' },
+            { cls: 'grp marketc', text: '직거래' }
+          ]));
+          for (let i = 0; i < r.R; i++) {
+            const a = r.pp ? r.pp.list[i] : null, b = r.tp ? r.tp.list[i] : null;
+            const who = (a || b);
+            s.appendChild(row('cmp' + (who.pen ? ' bad' : ''), [
+              { cls: 'lbl', html: escapeHtml(who.name) + (who.pen ? '<span class="sub">패널티 ' + who.pen + '</span>' : '') },
+              { html: a ? fmt(a.give) + '<span class="sub">받는 금액 ' + fmt(a.recv) + '</span>' : NA },
+              { html: b ? fmt(b.give) + '<span class="sub">받는 금액 ' + fmt(b.recv) + '</span>' : NA }
+            ]));
+          }
+          s.appendChild(row('cmp best', [
+            { cls: 'lbl', text: '나 (분배자)' },
+            { html: r.pp ? fmt(r.pp.keep) + '<span class="sub">주고 남는 돈</span>' : NA },
+            { html: r.tp ? fmt(r.tp.keep) + '<span class="sub">주고 남는 돈</span>' : NA }
+          ]));
+          out.appendChild(s);
+        }
       }
 
       /* ---- 판매 정산 ---- */
-      s = section('판매 정산', r.items.length + '종 · 경매장 수수료를 뺀 실수령');
+      s = section('판매 정산', r.items.length + '종 · ' + (basis === 'net' ? '이미 받은 금액 기준' : '경매장 수수료를 뺀 실수령'));
       s.appendChild(row('kv', [
         { cls: 'lbl', text: '총 판매금' },
         { text: meso(r.gross) }
       ]));
-      s.appendChild(row('kv', [
-        { cls: 'lbl', text: '경매장 수수료' },
-        { text: '− ' + meso(r.aucCut) }
-      ]));
+      if (basis === 'net') {
+        s.appendChild(row('kv dim', [
+          { cls: 'lbl', text: '경매장 수수료' },
+          { text: '이미 받은 금액으로 넣어서 빼지 않음' }
+        ]));
+      } else {
+        s.appendChild(row('kv', [
+          { cls: 'lbl', text: '경매장 수수료' },
+          { text: '− ' + meso(r.aucCut) }
+        ]));
+      }
       s.appendChild(row('kv hero', [
         { cls: 'lbl', text: '실수령 합계' },
         { html: bigNum(r.netSum) }
@@ -982,6 +1379,14 @@
           { cls: 'lbl', text: '가위값 (' + r.cutCount + '개 · 분배자 회수)' },
           { text: '− ' + meso(r.scissors) }
         ]));
+      }
+      if (r.extra > 0) {
+        s.appendChild(row('kv', [
+          { cls: 'lbl', text: '추가 재료비 (분배자 회수)' },
+          { text: '− ' + meso(r.extra) }
+        ]));
+      }
+      if (r.scissors > 0 || r.extra > 0) {
         s.appendChild(row('kv best', [
           { cls: 'lbl', text: '나눌 금액' },
           { text: meso(r.pot) }
@@ -1005,17 +1410,42 @@
       save();
     }
 
+    // 지금 입력을 통째로 — 저장·기록·백업이 같이 씁니다.
+    function collectData() {
+      const data = {};
+      NUM_IDS.forEach(function (id) { data[id] = $(id).value; });
+      data.items = Array.prototype.slice.call($('items').querySelectorAll('.irow')).map(function (row) {
+        const o = {};
+        row.querySelectorAll('input').forEach(function (inp) { o[inp.dataset.key] = inp.value; });
+        o.cut = row.querySelector('.cut').classList.contains('on') ? '1' : '';
+        return o;
+      });
+      data.names = $('names').value;
+      data.basis = basis;
+      data.pens = Array.prototype.slice.call($('pens').querySelectorAll('.prow')).map(function (row) {
+        return { who: row.querySelector('.who').dataset.want, mode: row.querySelector('.mode').value, val: row.querySelector('.pval').value };
+      });
+      return data;
+    }
+
+    function applyData(data) {
+      applyDefaults();
+      NUM_IDS.forEach(function (id) {
+        if (typeof data[id] === 'string' && data[id] !== '') $(id).value = data[id];
+      });
+      $('items').innerHTML = '';
+      if (Array.isArray(data.items)) data.items.forEach(addRow);
+      if (!$('items').querySelector('.irow')) addRow();
+      $('names').value = typeof data.names === 'string' ? data.names : '';
+      setBasis(data.basis === 'net' ? 'net' : 'sale');
+      $('pens').innerHTML = '';
+      if (Array.isArray(data.pens)) data.pens.forEach(addPen);
+      fillPenWho();
+    }
+
     function save() {
       try {
-        const data = {};
-        NUM_IDS.forEach(function (id) { data[id] = $(id).value; });
-        data.items = Array.prototype.slice.call($('items').querySelectorAll('.irow')).map(function (row) {
-          const o = {};
-          row.querySelectorAll('input').forEach(function (inp) { o[inp.dataset.key] = inp.value; });
-          o.cut = row.querySelector('.cut').classList.contains('on') ? '1' : '';
-          return o;
-        });
-        localStorage.setItem(STORE_KEY, JSON.stringify(data));
+        localStorage.setItem(STORE_KEY, JSON.stringify(collectData()));
       } catch (e) { /* 저장 못 해도 계산은 계속됩니다 */ }
     }
 
@@ -1045,18 +1475,7 @@
         } catch (e) { data = null; }
       }
 
-      applyDefaults();
-
-      if (data) {
-        NUM_IDS.forEach(function (id) {
-          if (typeof data[id] === 'string' && data[id] !== '') $(id).value = data[id];
-        });
-        if (Array.isArray(data.items)) {
-          $('items').innerHTML = '';
-          data.items.forEach(addRow);
-        }
-      }
-      if (!$('items').querySelector('.irow')) addRow();
+      applyData(data || {});
     }
 
     function applyDefaults() {
@@ -1277,14 +1696,364 @@
     $('copy').addEventListener('click', copyText);
     $('shot').addEventListener('click', captureShot);
     $('reset').addEventListener('click', function () {
-      applyDefaults();
-      $('items').innerHTML = '';
-      addRow();
+      applyData({});
       onAny();
+    });
+
+    /* ---------- 판매가 기준 ---------- */
+    function setBasis(b) {
+      basis = b;
+      $('basis').querySelectorAll('button').forEach(function (x) {
+        x.classList.toggle('on', x.dataset.basis === b);
+        x.setAttribute('aria-pressed', String(x.dataset.basis === b));
+      });
+      $('basisHint').textContent = b === 'net'
+        ? '수수료가 이미 빠진 받은 금액 그대로 나눕니다'
+        : '경매장 수수료를 자동으로 뺍니다';
+    }
+    $('basis').querySelectorAll('button').forEach(function (x) {
+      x.addEventListener('click', function () { setBasis(x.dataset.basis); onAny(); });
+    });
+
+    /* ---------- 이름 · 패널티 ---------- */
+    $('names').addEventListener('input', onAny);
+    $('addPen').addEventListener('click', function () { addPen(); onAny(); });
+
+    /* ==========================================================
+       정산 기록 — 이 기기에 저장 · 파일로 백업
+       ========================================================== */
+    const H_KEY = 'settle-history-v1';
+    function hList() {
+      try { const a = JSON.parse(localStorage.getItem(H_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+      catch (e) { return []; }
+    }
+    function hStore(list) {
+      try { localStorage.setItem(H_KEY, JSON.stringify(list.slice(0, 200))); } catch (e) {}
+    }
+    const two = function (n) { return String(n).padStart(2, '0'); };
+    function stamp(t) {
+      const d = new Date(t);
+      return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+    }
+    function summaryNow() {
+      const r = compute();
+      if (r.error || r.need) return '';
+      const parts = [mesoShort(r.pot) + ' · ' + r.N + '명'];
+      if (r.parcel) parts.push('택배 1인 ' + mesoShort(r.parcel.x));
+      if (r.trade) parts.push('직거래 1인 ' + mesoShort(r.trade.y));
+      return parts.join(' · ');
+    }
+
+    function hRender() {
+      const ul = $('hist');
+      ul.innerHTML = '';
+      const list = hList();
+      if (!list.length) {
+        const li = document.createElement('li');
+        li.innerHTML = '<span class="m">아직 저장한 정산이 없어요. 이름을 적고 [이 기기에 저장]을 누르세요.</span>';
+        ul.appendChild(li);
+        return;
+      }
+      list.forEach(function (rec) {
+        const li = document.createElement('li');
+        const info = document.createElement('div');
+        info.innerHTML = '<span class="t">' + escapeHtml(rec.title || '(이름 없음)') + '</span>' +
+          '<span class="m">' + stamp(rec.at) + (rec.sum ? ' · ' + escapeHtml(rec.sum) : '') + '</span>';
+        const acts = document.createElement('div');
+        acts.className = 'acts';
+        const open = document.createElement('button');
+        open.type = 'button'; open.className = 'btn'; open.textContent = '불러오기';
+        open.addEventListener('click', function () {
+          applyData(rec.data || {});
+          $('recTitle').value = rec.title || '';
+          onAny();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'btn'; del.textContent = '삭제';
+        del.addEventListener('click', function () {
+          if (!confirm('"' + (rec.title || '이름 없음') + '" 기록을 지울까요?')) return;
+          hStore(hList().filter(function (x) { return x.id !== rec.id; }));
+          hRender();
+        });
+        acts.append(open, del);
+        li.append(info, acts);
+        ul.appendChild(li);
+      });
+    }
+
+    $('saveRec').addEventListener('click', function () {
+      const list = hList();
+      list.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                     title: $('recTitle').value.trim(), at: Date.now(),
+                     sum: summaryNow(), data: collectData() });
+      hStore(list);
+      hRender();
+      const b = $('saveRec');
+      b.textContent = '저장했습니다';
+      setTimeout(function () { b.textContent = '이 기기에 저장'; }, 1400);
+    });
+
+    $('backup').addEventListener('click', function () {
+      const blob = new Blob([JSON.stringify({
+        app: 'planet-helper-settle', version: 1, savedAt: Date.now(),
+        records: hList(), current: collectData(), gamble: gCollect()
+      }, null, 2)], { type: 'application/json' });
+      const d = new Date();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '정산-백업-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+
+    $('restoreBtn').addEventListener('click', function () { $('restoreFile').click(); });
+    $('restoreFile').addEventListener('change', function () {
+      const f = this.files && this.files[0];
+      this.value = '';
+      if (!f) return;
+      f.text().then(function (txt) {
+        let obj;
+        try { obj = JSON.parse(txt); } catch (e) { obj = null; }
+        if (!obj || obj.app !== 'planet-helper-settle' || !Array.isArray(obj.records)) {
+          alert('정산 백업 파일이 아닙니다.');
+          return;
+        }
+        const list = hList();
+        const have = {};
+        list.forEach(function (x) { have[x.id] = true; });
+        let added = 0;
+        obj.records.forEach(function (x) {
+          if (x && x.id && !have[x.id]) { list.push(x); have[x.id] = true; added++; }
+        });
+        list.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+        hStore(list);
+        hRender();
+        alert('기록 ' + added + '개를 불러왔어요. (이미 있던 기록은 건너뜀)');
+      });
+    });
+
+    /* ==========================================================
+       도박 정산 — 모은 돈 − 쓴 돈 + 판매금 을 낸 돈 비율(또는 똑같이)로 돌려줍니다
+       ========================================================== */
+    const G_KEY = 'gamble-settle-v1';
+    let gMode = 'ratio';
+
+    // "1억 2000만", "3500만", "1.5억", "12345" 를 메소로
+    function parseMeso(str) {
+      const t = String(str || '').replace(/[,\s]/g, '').replace(/메소$/, '');
+      if (t === '') return 0;
+      const m = t.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)만)?(\d+)?$/);
+      if (!m || (!m[1] && !m[2] && !m[3])) return NaN;
+      return Math.round(Number(m[1] || 0) * EOK + Number(m[2] || 0) * MAN + Number(m[3] || 0));
+    }
+
+    function gInput(k, ph, val, cls) {
+      const i = document.createElement('input');
+      i.type = 'text';
+      i.dataset.k = k;
+      if (cls) i.className = cls;
+      i.placeholder = ph || '';
+      i.value = val || '';
+      if (k !== 'name') i.inputMode = k === 'cnt' ? 'numeric' : 'text';
+      return i;
+    }
+
+    function gLine(box, d) {
+      d = d || {};
+      const row = document.createElement('div');
+      row.className = 'grow';
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'del'; del.title = '이 줄 삭제'; del.textContent = '✕';
+      del.addEventListener('click', function () { row.remove(); gChanged(); });
+      if (box === 'gPeople' || box === 'gBuys') {
+        row.classList.add('g2');
+        row.append(gInput('name', box === 'gPeople' ? '이름' : '장비 이름', d.name, 'name'),
+                   gInput('amt', box === 'gPeople' ? '낸 돈' : '산 가격', d.amt), del);
+      } else if (box === 'gMats') {
+        row.classList.add('g3');
+        const x = document.createElement('span'); x.className = 'u'; x.textContent = '개 ×';
+        row.append(gInput('name', '재료 이름', d.name, 'name'), gInput('cnt', '개수', d.cnt),
+                   x, gInput('amt', '개당 가격', d.amt, 'gprice'), del);
+      } else {
+        row.classList.add('g4');
+        const sel = document.createElement('select');
+        sel.dataset.k = 'how';
+        sel.innerHTML = '<option value="auc">경매장</option><option value="direct">직거래</option>';
+        sel.value = d.how === 'direct' ? 'direct' : 'auc';
+        sel.addEventListener('change', gChanged);
+        row.append(gInput('name', '판 것', d.name, 'name'), gInput('amt', '판매 금액', d.amt), sel, del);
+      }
+      row.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', gChanged); });
+      $(box).appendChild(row);
+    }
+
+    function gRows(box) {
+      return Array.prototype.map.call($(box).querySelectorAll('.grow'), function (row) {
+        const o = {};
+        row.querySelectorAll('[data-k]').forEach(function (el) { o[el.dataset.k] = el.value; });
+        return o;
+      });
+    }
+
+    function gCollect() {
+      return { mode: gMode, gPeople: gRows('gPeople'), gBuys: gRows('gBuys'), gMats: gRows('gMats'), gSells: gRows('gSells') };
+    }
+
+    function gApply(d) {
+      d = d || {};
+      ['gPeople', 'gBuys', 'gMats', 'gSells'].forEach(function (box) {
+        $(box).innerHTML = '';
+        const list = Array.isArray(d[box]) && d[box].length ? d[box] : (box === 'gPeople' ? [{}, {}] : [{}]);
+        list.forEach(function (x) { gLine(box, x); });
+      });
+      gSetMode(d.mode === 'equal' ? 'equal' : 'ratio');
+    }
+
+    function gSetMode(m) {
+      gMode = m;
+      $('gMode').querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.mode === m);
+        b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+      });
+    }
+
+    function gChanged() {
+      gRender();
+      try { localStorage.setItem(G_KEY, JSON.stringify(gCollect())); } catch (e) {}
+    }
+
+    function signed(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v)); }
+
+    function gRender() {
+      const out = $('gOut');
+      out.innerHTML = '';
+      sectionNo = 0;
+      const aucFee = Math.min(0.5, Math.max(0, (num($('aucFee')) || 10) / 100));
+      let bad = false;
+      const amt = function (x) { const v = parseMeso(x); if (isNaN(v)) { bad = true; return 0; } return v; };
+
+      const people = gRows('gPeople').filter(function (p) { return (p.name || '').trim() || (p.amt || '').trim(); })
+        .map(function (p, i) { return { name: (p.name || '').trim() || ('참여자 ' + (i + 1)), paid: amt(p.amt) }; });
+      const buys = gRows('gBuys').reduce(function (sum, b) { return sum + amt(b.amt); }, 0);
+      const mats = gRows('gMats').reduce(function (sum, m) {
+        const c = Number(String(m.cnt || '').replace(/[,\s]/g, '')) || 0;
+        return sum + c * amt(m.amt);
+      }, 0);
+      const sells = gRows('gSells').reduce(function (sum, x) {
+        const v = amt(x.amt);
+        return sum + (x.how === 'direct' ? v : v - Math.floor(v * aucFee));
+      }, 0);
+
+      const say = function (cls, text) {
+        const p = document.createElement('p');
+        p.className = cls;
+        p.textContent = text;
+        out.appendChild(p);
+      };
+      if (bad) { say('error', '금액 칸에 읽을 수 없는 값이 있어요. 1억 2000만, 3500만, 12000000 처럼 적어 주세요.'); return; }
+      if (!people.length) { say('notice', '참여자와 낸 돈을 넣으면 바로 계산해요.'); return; }
+
+      const pooled = people.reduce(function (sum, p) { return sum + p.paid; }, 0);
+      if (gMode === 'ratio' && pooled <= 0) { say('notice', '낸 돈 비율로 나누려면 낸 돈을 넣어 주세요.'); return; }
+
+      const spent = buys + mats;
+      const back = pooled - spent + sells;          // 돌려줄 돈 전체
+      // 낸 돈 비율: 돌려줄 돈 전체를 낸 돈 비율로.
+      // 손익 똑같이: 각자 낸 돈은 그대로 돌려주고, 남거나 모자란 돈만 인원수로 똑같이.
+      const gain = back - pooled;
+      const shares = people.map(function (p) {
+        if (gMode === 'ratio') {
+          const w = p.paid / pooled;
+          return { name: p.name, paid: p.paid, w: w, get: Math.floor(back * w) };
+        }
+        return { name: p.name, paid: p.paid, w: 1 / people.length, get: p.paid + Math.floor(gain / people.length) };
+      });
+      const odd = back - shares.reduce(function (sum, x) { return sum + x.get; }, 0);
+
+      let s = section('돈 흐름', gMode === 'ratio' ? '낸 돈 비율로 나눔' : '낸 돈은 돌려주고 손익만 똑같이');
+      s.appendChild(row('kv', [{ cls: 'lbl', text: '모은 돈' }, { text: meso(pooled) }]));
+      s.appendChild(row('kv', [{ cls: 'lbl', text: '쓴 돈 (장비 + 재료)' }, { text: fmt(buys) + ' + ' + fmt(mats) + ' = ' + meso(spent) }]));
+      s.appendChild(row('kv', [{ cls: 'lbl', text: '판매 (수수료 뺀 금액)' }, { text: meso(sells) }]));
+      s.appendChild(row('kv' + (sells - spent < 0 ? ' bad' : ''), [{ cls: 'lbl', text: '손익' }, { text: signed(sells - spent) + '메소' }]));
+      s.appendChild(row('kv hero', [{ cls: 'lbl', text: '돌려줄 돈 전체' }, { html: bigNum(back) }]));
+      out.appendChild(s);
+
+      s = section('사람별', '돌려받을 돈 · 손익');
+      shares.forEach(function (x) {
+        const pl = x.get - x.paid;
+        s.appendChild(row('kv' + (pl < 0 ? ' bad' : ''), [
+          { cls: 'lbl', html: escapeHtml(x.name) + '<span class="sub"> 낸 돈 ' + fmt(x.paid) + (gMode === 'ratio' ? ' · ' + loose(x.w * 100) + '%' : '') + '</span>' },
+          { html: fmt(x.get) + '<span class="sub"> 손익 ' + signed(pl) + '</span>' }
+        ]));
+      });
+      if (odd > 0) {
+        s.appendChild(row('dim kv', [{ cls: 'lbl', text: '끝수' }, { text: fmt(odd) + '메소 — 정산하는 사람이 보관' }]));
+      }
+      if (back < 0) {
+        s.appendChild(row('dim kv', [{ cls: 'lbl', text: '모자람' }, { text: '쓴 돈이 모은 돈 + 판매금보다 ' + fmt(-back) + '메소 많아요' }]));
+      }
+      out.appendChild(s);
+    }
+
+    $('view-gamble').querySelectorAll('[data-add]').forEach(function (b) {
+      b.addEventListener('click', function () { gLine(b.dataset.add); gChanged(); });
+    });
+    $('gMode').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () { gSetMode(b.dataset.mode); gChanged(); });
+    });
+    $('gReset').addEventListener('click', function () {
+      if (!confirm('도박 정산 입력을 모두 지울까요?')) return;
+      gApply({});
+      gChanged();
+    });
+    $('gCopy').addEventListener('click', function () {
+      const textOf = function (el) {
+        return Array.prototype.map.call(el.childNodes, function (n) { return n.textContent.trim(); })
+          .filter(function (t) { return t !== ''; }).join(' ');
+      };
+      const lines = ['[도박 정산]'];
+      $('gOut').querySelectorAll('.section').forEach(function (sec) {
+        lines.push('■ ' + textOf(sec.querySelector('h3')));
+        sec.querySelectorAll('.r').forEach(function (rw) {
+          lines.push('  ' + Array.prototype.map.call(rw.children, textOf).filter(Boolean).join('   '));
+        });
+        lines.push('');
+      });
+      const btn = $('gCopy');
+      const done = function () { btn.textContent = '복사했습니다'; setTimeout(function () { btn.textContent = '결과 복사'; }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lines.join('\n')).then(done, function () {});
+    });
+
+    /* ---------- 탭 ---------- */
+    function showTab(id) {
+      document.querySelectorAll('.tab').forEach(function (t) {
+        const on = t.dataset.tab === id;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      $('view-boss').hidden = id !== 'boss';
+      $('view-gamble').hidden = id !== 'gamble';
+      try { localStorage.setItem('settle-tab', id); } catch (e) {}
+      if (id === 'gamble') gRender();
+    }
+    document.querySelectorAll('.tab').forEach(function (t) {
+      t.addEventListener('click', function () { showTab(t.dataset.tab); });
     });
 
     load();
     render();
+    hRender();
+    (function () {
+      let g = null;
+      try { g = JSON.parse(localStorage.getItem(G_KEY)); } catch (e) {}
+      gApply(g || {});
+    })();
+    let firstTab = 'boss';
+    try { firstTab = localStorage.getItem('settle-tab') === 'gamble' ? 'gamble' : 'boss'; } catch (e) {}
+    showTab(firstTab);
   })();
   </script>
 
