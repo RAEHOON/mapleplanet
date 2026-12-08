@@ -485,6 +485,28 @@
     .add-line .btn { min-height: 34px; padding: 4px 12px; font-size: 12px; }
     .amt-hint { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
 
+    /* 모은 돈보다 더 썼을 때 — 초과분을 낸 사람 고르기 */
+    .over-box {
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      border: 1px solid #FECDD3;
+      border-radius: 8px;
+      background: var(--danger-soft);
+    }
+    .over-box .head { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--danger); }
+    .over-box label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+    .over-box select {
+      min-height: 38px;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .over-box .why { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
+
     /* ============================================================
        좁은 화면
        ============================================================ */
@@ -676,6 +698,7 @@
       <div class="panel">
         <h2>정산 결과
           <span class="h2-tools">
+            <button class="btn" id="gShot" type="button">결과 캡쳐</button>
             <button class="btn" id="gCopy" type="button">결과 복사</button>
             <button class="btn" id="gReset" type="button">새 정산</button>
           </span>
@@ -684,6 +707,7 @@
           <button type="button" class="on" data-mode="ratio">낸 돈 비율로</button>
           <button type="button" data-mode="equal">손익 똑같이</button>
         </div>
+        <div id="gOver" class="over-box" hidden></div>
         <div id="gOut" class="res"></div>
       </div>
     </section>
@@ -1533,14 +1557,14 @@
        ========================================================== */
     const SHOT_PAD = 18;   // 그림 테두리 여백
 
-    // 버튼 글자를 잠깐 바꿔 결과를 알립니다.
-    let shotTimer = 0;
-    function shotSay(msg) {
-      const btn = $('shot');
+    // 버튼 글자를 잠깐 바꿔 결과를 알립니다. (보스 정산 · 도박 정산 버튼이 따로 씁니다)
+    const shotTimers = {};
+    function shotSay(btnId, msg) {
+      const btn = $(btnId);
       if (!btn.dataset.label) btn.dataset.label = btn.textContent;
       btn.textContent = msg;
-      clearTimeout(shotTimer);
-      shotTimer = setTimeout(function () {
+      clearTimeout(shotTimers[btnId]);
+      shotTimers[btnId] = setTimeout(function () {
         btn.textContent = btn.dataset.label;
       }, 1800);
     }
@@ -1568,8 +1592,8 @@
     }
 
     // 화면 밖에 결과를 한 번 깔아 실제 크기를 재고, 그 지면을 SVG로 만듭니다.
-    function shotSvg() {
-      const out = $('out');
+    function shotSvg(cfg) {
+      const out = $(cfg.out);
       const w = Math.max(Math.round(out.getBoundingClientRect().width), 360);
       const rootStyle = getComputedStyle(document.documentElement);
       const v = function (name) { return rootStyle.getPropertyValue(name).trim(); };
@@ -1587,7 +1611,7 @@
 
       const head = document.createElement('p');
       head.className = 'shot-head';
-      head.textContent = '정산하기 · 플래닛 도우미';
+      head.textContent = cfg.title();
       shot.appendChild(head);
 
       Array.prototype.forEach.call(out.children, function (el) {
@@ -1622,9 +1646,9 @@
       return { svg: svg, w: W * 2, h: H * 2, bg: v('--paper') };
     }
 
-    function shotBlob() {
+    function shotBlob(cfg) {
       return new Promise(function (resolve, reject) {
-        const g = shotSvg();
+        const g = shotSvg(cfg);
         const img = new Image();
         img.onload = function () {
           const cv = document.createElement('canvas');
@@ -1643,13 +1667,13 @@
       });
     }
 
-    function shotSave(blob) {
+    function shotSave(blob, prefix) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const d = new Date();
       const two = function (n) { return String(n).padStart(2, '0'); };
       a.href = url;
-      a.download = '정산-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) +
+      a.download = prefix + '-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) +
                    '-' + two(d.getHours()) + two(d.getMinutes()) + '.png';
       document.body.appendChild(a);
       a.click();
@@ -1658,27 +1682,40 @@
     }
 
     // 클립보드에 그림을 넣을 수 있으면 넣고(바로 붙여넣기), 안 되면 파일로 내립니다.
-    function captureShot() {
-      if (!$('out').querySelector('.section')) {
-        shotSay('결과가 없습니다');
+    function captureShot(cfg) {
+      if (!$(cfg.out).querySelector('.section')) {
+        shotSay(cfg.btn, '결과가 없습니다');
         return;
       }
-      shotSay('찍는 중…');
-      shotBlob().then(function (blob) {
+      shotSay(cfg.btn, '찍는 중…');
+      shotBlob(cfg).then(function (blob) {
         const canClip = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
         if (!canClip) {
-          shotSave(blob);
-          shotSay('이미지로 저장했습니다');
+          shotSave(blob, cfg.file);
+          shotSay(cfg.btn, '이미지로 저장했습니다');
           return;
         }
         navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
-          function () { shotSay('이미지를 복사했습니다'); },
-          function () { shotSave(blob); shotSay('이미지로 저장했습니다'); }
+          function () { shotSay(cfg.btn, '이미지를 복사했습니다'); },
+          function () { shotSave(blob, cfg.file); shotSay(cfg.btn, '이미지로 저장했습니다'); }
         );
       }, function () {
-        shotSay('캡쳐하지 못했습니다');
+        shotSay(cfg.btn, '캡쳐하지 못했습니다');
       });
     }
+
+    // 그림 맨 위 제목 — 기록 이름을 적어 두었으면 함께 넣습니다.
+    const SHOT_BOSS = {
+      out: 'out', btn: 'shot', file: '정산',
+      title: function () {
+        const t = $('recTitle').value.trim();
+        return '정산하기 · ' + (t ? t + ' · ' : '') + '플래닛 도우미';
+      }
+    };
+    const SHOT_GAMBLE = {
+      out: 'gOut', btn: 'gShot', file: '도박정산',
+      title: function () { return '도박 정산 · 플래닛 도우미'; }
+    };
 
     /* ==========================================================
        초기화
@@ -1694,7 +1731,8 @@
       onAny();
     });
     $('copy').addEventListener('click', copyText);
-    $('shot').addEventListener('click', captureShot);
+    $('shot').addEventListener('click', function () { captureShot(SHOT_BOSS); });
+    $('gShot').addEventListener('click', function () { captureShot(SHOT_GAMBLE); });
     $('reset').addEventListener('click', function () {
       applyData({});
       onAny();
@@ -1840,6 +1878,7 @@
        ========================================================== */
     const G_KEY = 'gamble-settle-v1';
     let gMode = 'ratio';
+    let gOver = '';   // 모은 돈보다 더 썼을 때 초과분을 낸 사람 (참여자 번호) · '' 이면 판매금으로 메움
 
     // "1억 2000만", "3500만", "1.5억", "12345" 를 메소로
     function parseMeso(str) {
@@ -1899,7 +1938,7 @@
     }
 
     function gCollect() {
-      return { mode: gMode, gPeople: gRows('gPeople'), gBuys: gRows('gBuys'), gMats: gRows('gMats'), gSells: gRows('gSells') };
+      return { mode: gMode, over: gOver, gPeople: gRows('gPeople'), gBuys: gRows('gBuys'), gMats: gRows('gMats'), gSells: gRows('gSells') };
     }
 
     function gApply(d) {
@@ -1910,6 +1949,7 @@
         list.forEach(function (x) { gLine(box, x); });
       });
       gSetMode(d.mode === 'equal' ? 'equal' : 'ratio');
+      gOver = typeof d.over === 'string' ? d.over : '';
     }
 
     function gSetMode(m) {
@@ -1925,12 +1965,36 @@
       try { localStorage.setItem(G_KEY, JSON.stringify(gCollect())); } catch (e) {}
     }
 
+    // 이름 뒤 조사 — 받침이 있으면 '이', 없으면 '가', 한글이 아니면 '이(가)'
+    function iGa(name) {
+      const c = name.charCodeAt(name.length - 1);
+      if (c < 0xAC00 || c > 0xD7A3) return name + '이(가)';
+      return name + ((c - 0xAC00) % 28 ? '이' : '가');
+    }
+
+    // 초과 지출 상자 — 결과 위에 띄우고, 고른 값은 저장합니다. (캡쳐·복사에는 결과 줄로만 들어갑니다)
+    function drawOverBox(over, people, payer, sells) {
+      const box = $('gOver');
+      box.hidden = false;
+      let opts = '<option value="">판매금으로 메웠음 (아무도 더 안 냄)</option>';
+      people.forEach(function (p, i) {
+        opts += '<option value="' + i + '"' + (i === payer ? ' selected' : '') + '>' + escapeHtml(iGa(p.name)) + ' 더 냄</option>';
+      });
+      box.innerHTML =
+        '<p class="head">⚠ 모은 돈보다 ' + mesoShort(over) + '(' + fmt(over) + '메소) 더 썼어요</p>' +
+        '<label>초과분은 누가 냈나요? <select id="gOverSel">' + opts + '</select></label>' +
+        '<p class="why">고른 사람의 낸 돈에 더해서 나눕니다. 판 돈으로 장비를 더 샀다면 "판매금으로 메웠음"을 그대로 두세요.' +
+        (payer < 0 && sells < over ? ' 판매금(' + mesoShort(sells) + ')으로는 다 못 메워요.' : '') + '</p>';
+      $('gOverSel').addEventListener('change', function () { gOver = this.value; gChanged(); });
+    }
+
     function signed(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v)); }
 
     function gRender() {
       const out = $('gOut');
       out.innerHTML = '';
       sectionNo = 0;
+      $('gOver').hidden = true;
       const aucFee = Math.min(0.5, Math.max(0, (num($('aucFee')) || 10) / 100));
       let bad = false;
       const amt = function (x) { const v = parseMeso(x); if (isNaN(v)) { bad = true; return 0; } return v; };
@@ -1956,10 +2020,22 @@
       if (bad) { say('error', '금액 칸에 읽을 수 없는 값이 있어요. 1억 2000만, 3500만, 12000000 처럼 적어 주세요.'); return; }
       if (!people.length) { say('notice', '참여자와 낸 돈을 넣으면 바로 계산해요.'); return; }
 
-      const pooled = people.reduce(function (sum, p) { return sum + p.paid; }, 0);
+      const paidSum = people.reduce(function (sum, p) { return sum + p.paid; }, 0);
+      const spent = buys + mats;
+
+      // 모은 돈보다 더 썼으면 — 초과분을 누가 냈는지 고르게 합니다.
+      const over = Math.max(0, spent - paidSum);
+      let payer = -1;
+      if (over > 0) {
+        if (gOver !== '' && Number(gOver) < people.length) payer = Number(gOver);
+        drawOverBox(over, people, payer, sells);
+      }
+      if (payer >= 0) people[payer].extra = over;
+      people.forEach(function (p) { p.base = p.paid; p.paid = p.paid + (p.extra || 0); });
+
+      const pooled = paidSum + (payer >= 0 ? over : 0);
       if (gMode === 'ratio' && pooled <= 0) { say('notice', '낸 돈 비율로 나누려면 낸 돈을 넣어 주세요.'); return; }
 
-      const spent = buys + mats;
       const back = pooled - spent + sells;          // 돌려줄 돈 전체
       // 낸 돈 비율: 돌려줄 돈 전체를 낸 돈 비율로.
       // 손익 똑같이: 각자 낸 돈은 그대로 돌려주고, 남거나 모자란 돈만 인원수로 똑같이.
@@ -1969,12 +2045,19 @@
           const w = p.paid / pooled;
           return { name: p.name, paid: p.paid, w: w, get: Math.floor(back * w) };
         }
-        return { name: p.name, paid: p.paid, w: 1 / people.length, get: p.paid + Math.floor(gain / people.length) };
+        return { name: p.name, paid: p.paid, base: p.base, extra: p.extra || 0, w: 1 / people.length, get: p.paid + Math.floor(gain / people.length) };
       });
+      shares.forEach(function (x, i) { x.base = people[i].base; x.extra = people[i].extra || 0; });
       const odd = back - shares.reduce(function (sum, x) { return sum + x.get; }, 0);
 
       let s = section('돈 흐름', gMode === 'ratio' ? '낸 돈 비율로 나눔' : '낸 돈은 돌려주고 손익만 똑같이');
-      s.appendChild(row('kv', [{ cls: 'lbl', text: '모은 돈' }, { text: meso(pooled) }]));
+      s.appendChild(row('kv', [{ cls: 'lbl', text: '모은 돈' }, { text: meso(paidSum) }]));
+      if (over > 0) {
+        s.appendChild(row('kv bad', [
+          { cls: 'lbl', text: '모은 돈보다 더 쓴 돈' },
+          { text: fmt(over) + '메소 — ' + (payer >= 0 ? iGa(people[payer].name) + ' 더 냄 · 낸 돈에 더해 계산' : '판매금으로 메움') }
+        ]));
+      }
       s.appendChild(row('kv', [{ cls: 'lbl', text: '쓴 돈 (장비 + 재료)' }, { text: fmt(buys) + ' + ' + fmt(mats) + ' = ' + meso(spent) }]));
       s.appendChild(row('kv', [{ cls: 'lbl', text: '판매 (수수료 뺀 금액)' }, { text: meso(sells) }]));
       s.appendChild(row('kv' + (sells - spent < 0 ? ' bad' : ''), [{ cls: 'lbl', text: '손익' }, { text: signed(sells - spent) + '메소' }]));
@@ -1985,7 +2068,9 @@
       shares.forEach(function (x) {
         const pl = x.get - x.paid;
         s.appendChild(row('kv' + (pl < 0 ? ' bad' : ''), [
-          { cls: 'lbl', html: escapeHtml(x.name) + '<span class="sub"> 낸 돈 ' + fmt(x.paid) + (gMode === 'ratio' ? ' · ' + loose(x.w * 100) + '%' : '') + '</span>' },
+          { cls: 'lbl', html: escapeHtml(x.name) + '<span class="sub"> 낸 돈 ' +
+              (x.extra ? fmt(x.base) + ' + 초과 ' + fmt(x.extra) + ' = ' + fmt(x.paid) : fmt(x.paid)) +
+              (gMode === 'ratio' ? ' · ' + loose(x.w * 100) + '%' : '') + '</span>' },
           { html: fmt(x.get) + '<span class="sub"> 손익 ' + signed(pl) + '</span>' }
         ]));
       });
@@ -1993,7 +2078,10 @@
         s.appendChild(row('dim kv', [{ cls: 'lbl', text: '끝수' }, { text: fmt(odd) + '메소 — 정산하는 사람이 보관' }]));
       }
       if (back < 0) {
-        s.appendChild(row('dim kv', [{ cls: 'lbl', text: '모자람' }, { text: '쓴 돈이 모은 돈 + 판매금보다 ' + fmt(-back) + '메소 많아요' }]));
+        s.appendChild(row('kv bad', [
+          { cls: 'lbl', text: '모자라는 돈' },
+          { text: fmt(-back) + '메소 — 판매금까지 합쳐도 모자라요. 더 낸 사람에게 갚아야 할 돈이에요' }
+        ]));
       }
       out.appendChild(s);
     }
