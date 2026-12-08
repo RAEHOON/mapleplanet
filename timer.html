@@ -89,6 +89,61 @@
     .btn.on { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
     /* ============================================================
+       보스 프리셋 — 누르면 그 보스의 패턴으로 타이머를 세팅합니다
+       ============================================================ */
+    .presets {
+      max-width: 1180px;
+      margin: 0 auto 16px;
+      padding: 14px 16px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+    .presets-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; }
+    .presets-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .presets-head span { font-size: 12px; color: var(--text-muted); }
+    .preset-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preset {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      font-family: var(--font);
+      text-align: left;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color .12s, background .12s;
+    }
+    .preset b { font-size: 13px; font-weight: 700; }
+    .preset small { font-size: 11px; color: var(--text-muted); }
+    .preset:hover { border-color: var(--accent); }
+    .preset.on { border-color: var(--accent); background: var(--accent-soft); }
+    .preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* 두 번째 줄 — 다시 시작 키 · 미디어 키 · 음성 · 미리 알림 */
+    .toolbar.opts { margin-top: -14px; align-items: center; }
+    .opt-sel { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .opt-sel select {
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--line-c);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+    #hotkey-btn.wait { border-color: var(--accent); color: var(--accent); }
+
+    /* 프리셋에서 쓰지 않는 칸 */
+    .card.empty { opacity: .55; }
+    .card.empty:hover, .card.empty:focus-within { opacity: 1; }
+
+    /* ============================================================
        타이머 그리드
        ============================================================ */
     .grid {
@@ -656,6 +711,14 @@
     <p>시간이 끝나면 자동으로 다시 돌아 무한 반복됩니다 (최대 60분)</p>
   </header>
 
+  <section class="presets" aria-labelledby="preset-title">
+    <div class="presets-head">
+      <h2 id="preset-title">보스 프리셋</h2>
+      <span>누르면 그 보스의 패턴 시간으로 타이머가 세팅돼요</span>
+    </div>
+    <div class="preset-list" id="preset-list"></div>
+  </section>
+
   <div class="toolbar">
     <button class="btn" id="start-all">▶ 전체 시작</button>
     <button class="btn" id="stop-all">⏸ 전체 정지</button>
@@ -664,6 +727,22 @@
     <button class="btn on" id="sound-btn" aria-pressed="true">🔊 소리 켜짐</button>
     <button class="btn" id="notify-btn">🔔 알림 켜기</button>
     <button class="btn" id="pip-btn">📺 PIP (항상 위)</button>
+  </div>
+
+  <div class="toolbar opts">
+    <button class="btn" id="restart-running" title="돌고 있는 타이머만 지금부터 다시 셉니다. 돌고 있는 게 없으면 시간이 있는 타이머를 모두 시작해요">↻ 돌고 있는 것만 다시</button>
+    <button class="btn" id="hotkey-btn" title="누르고 나서 쓸 키를 누르세요. 이 페이지나 PIP 창이 앞에 있을 때 먹어요">⌨ 다시 시작 키: F8</button>
+    <button class="btn" id="media-btn" aria-pressed="false" title="키보드의 미디어 키(⏯ ⏭ ⏮)로 다시 시작해요. 게임 화면을 보고 있어도 먹어요 (크롬·엣지)">🎵 미디어 키 꺼짐</button>
+    <button class="btn on" id="voice-btn" aria-pressed="true" title="끝나면 타이머 이름을 읽어 줘요">🗣 이름 읽기 켜짐</button>
+    <label class="opt-sel">미리 알림
+      <select id="pre-sel">
+        <option value="0">없음</option>
+        <option value="5">5초 전</option>
+        <option value="10">10초 전</option>
+        <option value="30">30초 전</option>
+        <option value="60">60초 전</option>
+      </select>
+    </label>
   </div>
 
   <main class="grid" id="grid"></main>
@@ -709,6 +788,19 @@
     // 미세 조절 버튼 (초). 음수가 왼쪽, 양수가 오른쪽으로 놓입니다.
     const STEPS = [-5, -3, -1, 1, 3, 5];
 
+    // 보스 프리셋 — [패턴 이름, 초]. 누르면 1번 칸부터 차례로 채웁니다.
+    const BOSSES = [
+      { name: '노말 반 레온',  pats: [['텔포', 30], ['갈데드', 60], ['감옥', 180], ['공반', 70], ['유혹/감옥', 240], ['잠재봉인', 90]] },
+      { name: '하드 반 레온',  pats: [['갈데드', 40], ['텔포', 30], ['추방', 180], ['잠재봉인', 90], ['공반', 40], ['유혹', 240]] },
+      { name: '카오스 혼테일', pats: [['개인 유혹 (좌팔)', 180], ['개인 유혹 (우팔)', 180], ['단체유혹', 60], ['중머리 5갈', 300], ['중머리 3갈', 180], ['공반', 60]] },
+      { name: '노말 혼테일',   pats: [['개인 유혹 (좌팔)', 180], ['개인 유혹 (우팔)', 180], ['중머리 5갈', 300], ['중머리 3갈', 180], ['공반', 60]] },
+      { name: '카오스 자쿰',   pats: [['단유', 90]] },
+      { name: '익스트림 자쿰', pats: [['불장판', 59], ['공반', 85]] },
+      { name: '요괴 대사',     pats: [['공반', 40], ['유혹', 40]] },
+      { name: '두꺼비 영주',   pats: [['언데드', 60], ['단체유혹', 90]] },
+      { name: '대두목',        pats: [['유혹', 90], ['공반', 60]] }
+    ];
+
     /* ==========================================================
        상태
        ========================================================== */
@@ -747,6 +839,10 @@
 
     let soundOn = true;
     let notifyOn = false;
+    let voiceOn = true;         // 끝나면 이름 읽기
+    let preAlert = 0;           // 미리 알림 (초 전, 0 = 없음)
+    let hotkey = 'F8';          // 돌고 있는 것만 다시 — 키 (빈 문자열 = 끔)
+    let presetName = '';        // 마지막으로 고른 보스 프리셋
     let wakeLock = null;
 
     // Document PIP 창과 그 안의 알림 표시 영역
@@ -776,6 +872,10 @@
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify({
           soundOn: soundOn,
+          voiceOn: voiceOn,
+          preAlert: preAlert,
+          hotkey: hotkey,
+          preset: presetName,
           timers: timers.map(function (t) {
             return {
               name: t.name, total: t.total,
@@ -797,6 +897,10 @@
       if (!data || !Array.isArray(data.timers)) return;
 
       if (typeof data.soundOn === 'boolean') soundOn = data.soundOn;
+      if (typeof data.voiceOn === 'boolean') voiceOn = data.voiceOn;
+      if ([0, 5, 10, 30, 60].indexOf(data.preAlert) >= 0) preAlert = data.preAlert;
+      if (typeof data.hotkey === 'string') hotkey = data.hotkey;
+      if (typeof data.preset === 'string') presetName = data.preset;
 
       data.timers.forEach(function (s, i) {
         const t = timers[i];
@@ -891,10 +995,40 @@
     }
 
     /* ==========================================================
+       음성 — 브라우저에 들어 있는 한국어 목소리로 읽어 줍니다.
+       ========================================================== */
+    function koVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const list = speechSynthesis.getVoices();
+      return list.find(function (v) { return /^ko/i.test(v.lang); }) || null;
+    }
+
+    function speak(text) {
+      if (!voiceOn || !soundOn || !('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 1.1;
+      const v = koVoice();
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+
+    // 미리 알림 — 짧은 두 음 + (음성이 켜져 있으면) "이름 10초 전"
+    function preAlertFire(t) {
+      if (soundOn) {
+        tone(988, 0.12, 0, 'triangle', 0.14);
+        tone(1319, 0.16, 0.14, 'triangle', 0.14);
+      }
+      speak(t.name + ' ' + preAlert + '초 전');
+    }
+
+    /* ==========================================================
        완료 처리 — 플래시 + 알람 + 토스트 + 브라우저 알림
        ========================================================== */
     function onComplete(t) {
       playAlarm();
+      // 알람 연타가 끝날 즈음 이름을 읽어 줍니다
+      setTimeout(function () { speak(t.name); }, 900);
 
       // 화면 전체 플래시 (해당 타이머 색으로)
       fireFlash(t.color);
@@ -1311,6 +1445,7 @@
           dom.card.classList.toggle('warn', level === 'warn');
           dom.card.classList.toggle('danger', level === 'danger' || level === 'critical');
           dom.card.classList.toggle('critical', level === 'critical');
+          dom.card.classList.toggle('empty', t.total === 0 && !t.running);
 
           // 버튼 문구 (아이콘과 글자가 따로라 각각 비교합니다)
           const wantIco = t.running ? '⏸' : '▶';
@@ -1342,6 +1477,12 @@
             c.classList.toggle('sel', Number(c.dataset.sec) === t.total);
           });
         });   // 카드마다 그리기 끝
+
+        // 미리 알림 (그 초에 한 번만, 설정 시간보다 짧은 타이머에만)
+        if (t.running && preAlert > 0 && preAlert < t.total &&
+            remain === preAlert && t.lastShown !== remain) {
+          preAlertFire(t);
+        }
 
         // 초읽기 소리 (매초 한 번만)
         if (t.running && remain <= DANGER_AT && remain > 0 && t.lastShown !== remain) {
@@ -1575,7 +1716,8 @@
       bar.className = 'toolbar';
       [['▶ 전체 시작', function () { timers.forEach(start); }],
        ['⏸ 전체 정지', function () { timers.forEach(pause); }],
-       ['↺ 전체 다시 시작', function () { timers.forEach(restart); }]
+       ['↺ 전체 다시 시작', function () { timers.forEach(restart); }],
+       ['↻ 돌고 있는 것만 다시', restartRunning]
       ].forEach(function (item) {
         const b = doc.createElement('button');
         b.className = 'btn';
@@ -1590,6 +1732,7 @@
       timers.forEach(function (t) { grid.appendChild(buildCard(t, doc)); });
 
       doc.body.append(bar, grid);
+      doc.addEventListener('keydown', onHotkey);   // PIP 창이 앞에 있어도 단축키가 먹게
       timers.forEach(applyPipPick);
       timers.forEach(fitName);
 
@@ -1686,6 +1829,175 @@
       el.notifyBtn.textContent = notifyOn ? '🔔 알림 켜짐' : '🔔 알림 켜기';
     }
 
+    /* ==========================================================
+       보스 프리셋
+       ========================================================== */
+    function fmtShort(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return m ? (s ? m + '분 ' + s + '초' : m + '분') : s + '초';
+    }
+
+    function renderPresets() {
+      const box = document.getElementById('preset-list');
+      box.innerHTML = '';
+      BOSSES.forEach(function (b) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset' + (b.name === presetName ? ' on' : '');
+        btn.setAttribute('aria-pressed', String(b.name === presetName));
+        btn.title = b.pats.map(function (p) { return p[0] + ' ' + fmtShort(p[1]); }).join(' · ');
+        btn.innerHTML = '<b>' + escapeHtml(b.name) + '</b><small>패턴 ' + b.pats.length + '개</small>';
+        btn.addEventListener('click', function () { applyBoss(b); });
+        box.appendChild(btn);
+      });
+    }
+
+    function applyBoss(b) {
+      if (timers.some(function (t) { return t.running; }) &&
+          !confirm('돌고 있는 타이머가 있어요. ' + b.name + ' 패턴으로 바꿀까요?')) return;
+      timers.forEach(function (t, i) {
+        const p = b.pats[i];
+        t.running = false;
+        t.endsAt = null;
+        t.paused = null;
+        t.laps = 0;
+        t.lastShown = null;
+        clearTimeout(t.doneTimer);
+        t.doms.forEach(function (d) { d.card.classList.remove('done'); });
+        if (p) { t.name = p[0]; t.total = clampSeconds(p[1]); t.inPip = true; }
+        else   { t.name = '타이머 ' + (i + 1); t.total = 0; t.inPip = false; }
+      });
+      presetName = b.name;
+      save();
+      renderPresets();
+      timers.forEach(applyPipPick);
+      timers.forEach(fitName);
+      renderAll();
+    }
+
+    /* ==========================================================
+       돌고 있는 것만 다시 — 버튼 · 단축키 · 미디어 키
+       ========================================================== */
+    // 돌고 있는 타이머만 지금부터 다시. 하나도 안 돌고 있으면 시간이 있는 타이머를 모두 시작합니다.
+    function restartRunning() {
+      const run = timers.filter(function (t) { return t.running; });
+      (run.length ? run : timers.filter(function (t) { return t.total > 0; })).forEach(restart);
+    }
+    document.getElementById('restart-running').addEventListener('click', restartRunning);
+
+    const hotkeyBtn = document.getElementById('hotkey-btn');
+    let capturing = false;
+    const keyName = function (k) { return k.length === 1 ? k.toUpperCase() : k; };
+
+    function syncHotkeyBtn() {
+      hotkeyBtn.classList.toggle('wait', capturing);
+      hotkeyBtn.textContent = capturing ? '⌨ 쓸 키를 누르세요 (Esc 취소 · ⌫ 끄기)'
+                            : hotkey ? '⌨ 다시 시작 키: ' + (hotkey === ' ' ? 'Space' : hotkey)
+                            : '⌨ 다시 시작 키 없음';
+    }
+
+    function onHotkey(e) {
+      if (capturing) {
+        e.preventDefault();
+        if (e.key === 'Backspace' || e.key === 'Delete') hotkey = '';
+        else if (e.key !== 'Escape' && ['Shift', 'Control', 'Alt', 'Meta'].indexOf(e.key) < 0) hotkey = keyName(e.key);
+        else if (e.key !== 'Escape') return;      // 조합키만 눌렀으면 계속 기다립니다
+        capturing = false;
+        syncHotkeyBtn();
+        save();
+        return;
+      }
+      if (!hotkey || e.repeat || keyName(e.key) !== hotkey) return;
+      // 글자 키로 정했으면 이름·숫자를 칠 때는 먹지 않게 합니다
+      const tag = (e.target && e.target.tagName) || '';
+      if (hotkey.length === 1 && /INPUT|TEXTAREA|SELECT/.test(tag)) return;
+      e.preventDefault();
+      restartRunning();
+    }
+    document.addEventListener('keydown', onHotkey);
+    hotkeyBtn.addEventListener('click', function () { capturing = !capturing; syncHotkeyBtn(); });
+
+    // 미디어 키 — 소리 없는 오디오를 틀어 두어야 브라우저가 미디어 키를 이 페이지로 보내 줍니다.
+    const mediaBtn = document.getElementById('media-btn');
+    let mediaOn = false;
+    let mediaAudio = null;
+    const MEDIA_ACTIONS = ['play', 'pause', 'nexttrack', 'previoustrack'];
+
+    function silentWavUrl() {
+      const n = 8000;                               // 1초, 8kHz 8bit 무음
+      const buf = new Uint8Array(44 + n);
+      const dv = new DataView(buf.buffer);
+      const w = function (o, str) { for (let i = 0; i < str.length; i++) buf[o + i] = str.charCodeAt(i); };
+      w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE');
+      w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+      w(36, 'data'); dv.setUint32(40, n, true);
+      buf.fill(128, 44);
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+
+    function syncMediaBtn() {
+      mediaBtn.classList.toggle('on', mediaOn);
+      mediaBtn.setAttribute('aria-pressed', String(mediaOn));
+      mediaBtn.textContent = mediaOn ? '🎵 미디어 키 켜짐' : '🎵 미디어 키 꺼짐';
+    }
+
+    function setMedia(on) {
+      if (on && !('mediaSession' in navigator)) {
+        alert('이 브라우저는 미디어 키를 지원하지 않습니다. PC 크롬·엣지에서 써 주세요.');
+        on = false;
+      }
+      mediaOn = on;
+      if (on) {
+        if (!mediaAudio) {
+          mediaAudio = new Audio(silentWavUrl());
+          mediaAudio.loop = true;
+          mediaAudio.volume = 0.01;
+        }
+        mediaAudio.play().catch(function () {});
+        try { navigator.mediaSession.metadata = new MediaMetadata({ title: '유혹 타이머', artist: '미디어 키 → 돌고 있는 것만 다시' }); } catch (e) {}
+        MEDIA_ACTIONS.forEach(function (a) {
+          try {
+            navigator.mediaSession.setActionHandler(a, function () {
+              restartRunning();
+              mediaAudio.play().catch(function () {});   // 일시정지 키로 멈추지 않게
+            });
+          } catch (e) { /* 지원하지 않는 동작은 건너뜁니다 */ }
+        });
+      } else {
+        if (mediaAudio) mediaAudio.pause();
+        if ('mediaSession' in navigator) {
+          MEDIA_ACTIONS.forEach(function (a) { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) {} });
+        }
+      }
+      syncMediaBtn();
+    }
+    mediaBtn.addEventListener('click', function () { setMedia(!mediaOn); });
+
+    /* ==========================================================
+       음성 · 미리 알림
+       ========================================================== */
+    const voiceBtn = document.getElementById('voice-btn');
+    const preSel = document.getElementById('pre-sel');
+
+    function syncVoiceBtn() {
+      voiceBtn.classList.toggle('on', voiceOn);
+      voiceBtn.setAttribute('aria-pressed', String(voiceOn));
+      voiceBtn.textContent = voiceOn ? '🗣 이름 읽기 켜짐' : '🗣 이름 읽기 꺼짐';
+    }
+    voiceBtn.addEventListener('click', function () {
+      voiceOn = !voiceOn;
+      syncVoiceBtn();
+      save();
+      if (voiceOn) speak('이름을 읽어 드릴게요');
+    });
+    preSel.addEventListener('change', function () {
+      preAlert = Number(preSel.value) || 0;
+      save();
+    });
+    // 목소리 목록은 늦게 채워지는 브라우저가 있어 미리 한 번 불러 둡니다
+    if ('speechSynthesis' in window) speechSynthesis.getVoices();
+
     // 어디를 누르든 첫 조작에서 오디오를 깨웁니다 (브라우저 자동재생 정책 대응)
     document.addEventListener('pointerdown', function once() {
       ensureAudio();
@@ -1703,6 +2015,11 @@
       notifyOn = true;
     }
     syncNotifyBtn();
+    syncHotkeyBtn();
+    syncMediaBtn();
+    syncVoiceBtn();
+    preSel.value = String(preAlert);
+    renderPresets();
 
     timers.forEach(function (t) { el.grid.appendChild(buildCard(t, document)); });
     timers.forEach(applyPipPick);   // 카드가 만들어진 뒤라야 상태를 반영할 수 있습니다
